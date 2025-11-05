@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setOnBackPressedListener() {
-        onBackPressedDispatcher.addCallback(this, object: OnBackPressedCallback(true) {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val currentFragment = navHostFragment.findNavController().currentDestination?.id
                 when {
@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
                             PaymentResultFragmentDirections.navigateToPaymentConfigurationFragment()
                         )
                     }
+
                     navHostFragment.childFragmentManager.backStackEntryCount != 0 -> {
                         navHostFragment.findNavController().popBackStack()
                     }
@@ -71,13 +72,14 @@ class MainActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         navHostFragment.childFragmentManager.fragments.forEach { fragment ->
+            @Suppress("DEPRECATION")
             fragment.onActivityResult(requestCode, resultCode, data)
         }
     }
 
     private fun observeSessionStatus() {
         paymentSharedViewModel.globalErrorMessage.observe(this) { globalErrorMessage ->
-            if(globalErrorMessage != null) {
+            if (globalErrorMessage != null) {
                 Log.e(javaClass.name, "Global error message: $globalErrorMessage")
                 Snackbar.make(
                     binding.mainActivityContainer,
@@ -109,7 +111,8 @@ class MainActivity : AppCompatActivity() {
     private fun initStepIndicator() {
         binding.mainStepIndicator.stepType = StepIndicator.StepType.Mixed(
             listOf(
-                Pair(StepIndicator.StepType.StepIndicatorTypeMixedOption.ICON,
+                Pair(
+                    StepIndicator.StepType.StepIndicatorTypeMixedOption.ICON,
                     R.drawable.ic_settings
                 ),
                 Pair(StepIndicator.StepType.StepIndicatorTypeMixedOption.TEXT, "1"),
