@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -16,36 +16,37 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.exception.ApiException
-import com.onlinepayments.sdk.client.android.exception.EncryptDataException
-import com.onlinepayments.sdk.client.android.model.PaymentContext
-import com.onlinepayments.sdk.client.android.model.PaymentRequest
-import com.onlinepayments.sdk.client.android.session.Session
+import com.onlinepayments.sdk.client.android.domain.PaymentContext
+import com.onlinepayments.sdk.client.android.domain.exceptions.EncryptionException
+import com.onlinepayments.sdk.client.android.domain.exceptions.ResponseException
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.PaymentRequest
+import com.onlinepayments.sdk.client.android.facade.OnlinePaymentsSdk
 import kotlinx.coroutines.launch
 
 /**
  * ViewModel for retrieving Google Pay payment product and preparing Google Pay payment request
  */
 class GooglePayPaymentViewModel(application: Application) : AndroidViewModel(application) {
-    private var session: Session? = null
+    private var sdk: OnlinePaymentsSdk? = null
     val paymentProductStatus = MutableLiveData<Status>()
     val encryptedPaymentRequestStatus = MutableLiveData<Status>()
-    val paymentRequest = PaymentRequest()
+    lateinit var paymentRequest: PaymentRequest
 
-    fun setSession(session: Session) {
-        this.session = session
+    fun setSdk(sdk: OnlinePaymentsSdk) {
+        this.sdk = sdk
     }
 
     fun getGooglePayPaymentProductDetails(paymentContext: PaymentContext) {
         viewModelScope.launch {
             try {
-                val paymentProduct = session!!.getPaymentProduct(Constants.GOOGLE_PAY_PRODUCT_ID, paymentContext)
-                paymentRequest.paymentProduct = paymentProduct
+                val paymentProduct =
+                    sdk!!.getPaymentProduct(Constants.GOOGLE_PAY_PRODUCT_ID, paymentContext)
+                paymentRequest = PaymentRequest(paymentProduct)
                 paymentProductStatus.postValue(Status.Success(paymentProduct))
-            } catch (e: ApiException) {
-                val error = e.errorResponse
-                if (error != null) {
-                    paymentProductStatus.postValue(Status.ApiError(error))
+            } catch (e: ResponseException) {
+                val error = e.apiError
+                if (error.errors != null) {
+                    paymentProductStatus.postValue(Status.ApiError(e))
                 } else {
                     paymentProductStatus.postValue(Status.Failed(Exception("Unknown API error")))
                 }
@@ -58,9 +59,9 @@ class GooglePayPaymentViewModel(application: Application) : AndroidViewModel(app
     fun encryptGooglePayPayment() {
         viewModelScope.launch {
             try {
-                val preparedPaymentRequest = session?.preparePaymentRequest(paymentRequest)
+                val preparedPaymentRequest = sdk?.encryptPaymentRequest(paymentRequest)
                 encryptedPaymentRequestStatus.postValue(Status.Success(preparedPaymentRequest))
-            } catch (e: EncryptDataException) {
+            } catch (e: EncryptionException) {
                 encryptedPaymentRequestStatus.postValue(Status.Failed(e))
             } catch (e: Exception) {
                 encryptedPaymentRequestStatus.postValue(Status.Failed(e))

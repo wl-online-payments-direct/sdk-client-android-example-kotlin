@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -24,10 +24,10 @@ import com.google.android.material.textfield.TextInputLayout
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants.EXPIRY_DATE
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
 import com.onlinepayments.client.kotlin.exampleapp.xml.R
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
-import com.onlinepayments.sdk.client.android.model.paymentproduct.displayhints.DisplayHintsProductFields.PreferredInputType
-import com.onlinepayments.sdk.client.android.model.validation.ValidationRuleLength
-import com.onlinepayments.sdk.client.android.model.validation.ValidationRuleRegex
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PreferredInputType
+import com.onlinepayments.sdk.client.android.domain.validation.rules.ValidationRuleLength
+import com.onlinepayments.sdk.client.android.domain.validation.rules.ValidationRuleRegex
 import com.squareup.picasso.Picasso
 
 /**
@@ -73,7 +73,7 @@ class PaymentCardField(context: Context, attributeSet: AttributeSet) :
      * Essential for the proper functioning of this field.
      */
     fun setPaymentProductField(
-        paymentProductId: String,
+        paymentProductId: Int,
         paymentProductField: PaymentProductField,
         cardFieldAfterTextChangedListener: CardFieldAfterTextChangedListener
     ) {
@@ -84,7 +84,7 @@ class PaymentCardField(context: Context, attributeSet: AttributeSet) :
         // Determine suffix for expiry date field based on year format validation
         // Check if the field validates against a full year format (e.g., 122035)
         val hasFullYearFormat = paymentProductField.id == EXPIRY_DATE
-                && paymentProductField.dataRestrictions.getValidationRules()
+                && paymentProductField.dataRestrictions.validationRules
             .filterIsInstance<ValidationRuleRegex>()
             .any { it.pattern.toRegex().matches("122035") }
 
@@ -92,7 +92,7 @@ class PaymentCardField(context: Context, attributeSet: AttributeSet) :
 
         cardFieldTextInputEditText.hint =
             StringProvider.getPaymentProductFieldPlaceholderText(
-                paymentProductId,
+                paymentProductId.toString(),
                 paymentProductField.id,
                 suffix,
                 context
@@ -188,7 +188,7 @@ class PaymentCardField(context: Context, attributeSet: AttributeSet) :
     }
 
     private fun addTooltipIfAvailable() {
-        if (paymentProductField.displayHints.tooltip != null) {
+        if (paymentProductField.displayHints.tooltipLabel != null) {
             cardFieldImageView.setImageDrawable(
                 ContextCompat.getDrawable(
                     context,
@@ -216,7 +216,7 @@ class PaymentCardField(context: Context, attributeSet: AttributeSet) :
             cardFieldTextInputEditText.addTextChangedListener(paymentCardMaskTextWatcher)
             cardFieldTextInputEditText.setText(cardFieldTextInputEditText.text.toString())
         } else {
-            for (validationRule in paymentProductField.dataRestrictions.getValidationRules()) {
+            for (validationRule in paymentProductField.dataRestrictions.validationRules) {
                 val validationRuleLength = validationRule as? ValidationRuleLength
                 validationRuleLength?.let {
                     cardFieldTextInputEditText.filters += InputFilter.LengthFilter(

@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.components
@@ -32,7 +38,8 @@ fun LabelledCheckbox(
     if (checkBoxField.visible.value) {
         Row(
             Modifier
-            .fillMaxWidth()) {
+                .fillMaxWidth()
+        ) {
             Checkbox(
                 checked = checkBoxField.isChecked.value,
                 onCheckedChange = {
@@ -44,15 +51,22 @@ fun LabelledCheckbox(
                 enabled = checkBoxField.enabled.value
             )
             Text(
-                text = StringProvider.retrieveString(checkBoxField.stringResource, LocalContext.current),
+                text = StringProvider.retrieveString(
+                    checkBoxField.stringResource,
+                    LocalContext.current
+                ),
                 modifier = Modifier
                     .padding(start = 4.dp)
                     .align(Alignment.CenterVertically)
             )
             if (checkBoxField.bottomSheetContent.text != null) {
                 Box(Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { onTrailingIconClicked?.let { it() } }, modifier = Modifier.align(
-                        Alignment.CenterEnd)) {
+                    IconButton(
+                        onClick = { onTrailingIconClicked?.let { it() } },
+                        modifier = Modifier.align(
+                            Alignment.CenterEnd
+                        )
+                    ) {
                         Icon(imageVector = Icons.Outlined.Info, null, tint = DarkGray)
                     }
                 }

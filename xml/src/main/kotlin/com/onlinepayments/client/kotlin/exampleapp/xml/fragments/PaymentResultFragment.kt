@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.xml.fragments
@@ -24,7 +30,11 @@ class PaymentResultFragment : Fragment() {
     private val args: PaymentResultFragmentArgs by navArgs()
     private val paymentSharedViewModel: PaymentSharedViewModel by activityViewModels()
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
         _binding = FragmentPaymentResultBinding.inflate(inflater, container, false)
         return binding.root
     }
@@ -52,7 +62,10 @@ class PaymentResultFragment : Fragment() {
         }
 
         binding.btnPaymentResultCopyEncryptedFieldsDataToClipboard.setOnClickListener {
-            context?.copyToClipboard(CLIPBOARD_PAYMENT_ENCRYPTED_FIELDS_DATA_LABEL, args.encryptedFieldsData)
+            context?.copyToClipboard(
+                CLIPBOARD_PAYMENT_ENCRYPTED_FIELDS_DATA_LABEL,
+                args.encryptedFieldsData
+            )
         }
 
         binding.btnPaymentResultClose.setOnClickListener {

@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.card
@@ -8,7 +14,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import com.onlinepayments.sdk.client.android.formatter.StringFormatter
+import com.onlinepayments.sdk.client.android.infrastructure.utils.StringFormatter
 
 /**
  * VisualTransformation that applies the masking to a cardField when necessary.

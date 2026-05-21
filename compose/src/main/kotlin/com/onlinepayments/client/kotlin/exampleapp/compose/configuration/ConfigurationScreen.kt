@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.configuration
@@ -34,8 +40,8 @@ import com.onlinepayments.client.kotlin.exampleapp.compose.components.PrimaryBut
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.SecondaryButton
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.SectionTitle
 import com.onlinepayments.client.kotlin.exampleapp.compose.theme.OnlinePaymentsTheme
-import com.onlinepayments.sdk.client.android.model.AmountOfMoney
-import com.onlinepayments.sdk.client.android.model.PaymentContext
+import com.onlinepayments.sdk.client.android.domain.AmountOfMoneyWithAmount
+import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -69,8 +75,8 @@ fun ConfigurationScreen(
 
     if (uiState.configurationStatus.value is ConfigurationStatus.Valid) {
         paymentSharedViewModel.setPaymentContext(
-            PaymentContext(
-                AmountOfMoney(
+            PaymentContextWithAmount(
+                AmountOfMoneyWithAmount(
                     uiState.paymentDetailsFields[0].text.toLong(),
                     uiState.paymentDetailsFields[2].text
                 ),
@@ -101,7 +107,8 @@ fun ConfigurationScreen(
         navController.navigate(PaymentScreen.PRODUCT.route)
     }
 
-    ConfigurationContent(uiState,
+    ConfigurationContent(
+        uiState,
         onPrimaryButtonClicked = { configurationViewModel.validateForm() },
         onSecondaryButtonClicked = {
             configurationViewModel.parseClipBoardData(
@@ -142,7 +149,10 @@ private fun ConfigurationContent(
             .padding(horizontal = 16.dp)
             .verticalScroll(scrollState)
     ) {
-        SectionTitle(stringResource(id = R.string.payment_configuration_client_session_details), modifier = Modifier)
+        SectionTitle(
+            stringResource(id = R.string.payment_configuration_client_session_details),
+            modifier = Modifier
+        )
         uiState.sessionDetailFields.forEach { configurationInputField ->
             ConfigurationTextField(
                 textFieldState = configurationInputField,
@@ -157,7 +167,8 @@ private fun ConfigurationContent(
                 .align(Alignment.End), onSecondaryButtonClicked = { onSecondaryButtonClicked() })
         SectionTitle(
             stringResource(
-            id = R.string.payment_configuration_payment_details),
+                id = R.string.payment_configuration_payment_details
+            ),
             modifier = Modifier.padding(top = 32.dp)
         )
         uiState.paymentDetailsFields.forEach { configurationInputField ->

@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.common.utils
@@ -20,15 +26,6 @@ object StringProvider {
 
     // Marker for keys that could not be found
     private const val BAD_IDENTIFIER_KEY_MARKER = "???"
-
-    /**
-     * Gets Validation message from the strings file
-     * @param errorMessageId, the String which is to be retrieved
-     * @return the retrieved value
-     */
-    fun getValidationMessage(errorMessageId: String, context: Context): String {
-        return retrieveString(VALIDATION_ERROR_PREFIX + errorMessageId + LABEL_POSTFIX, context)
-    }
 
     /**
      * Gets the PaymentProductField placeholder value.

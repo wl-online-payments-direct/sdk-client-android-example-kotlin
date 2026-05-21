@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -17,8 +17,8 @@ import com.google.android.gms.wallet.PaymentDataRequest
 import com.google.android.gms.wallet.PaymentsClient
 import com.google.android.gms.wallet.Wallet
 import com.google.android.gms.wallet.WalletConstants
-import com.onlinepayments.sdk.client.android.model.AmountOfMoney
-import com.onlinepayments.sdk.client.android.model.paymentproduct.specificdata.PaymentProduct320SpecificData
+import com.onlinepayments.sdk.client.android.domain.AmountOfMoney
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.specificData.PaymentProduct320SpecificData
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -33,7 +33,6 @@ class GooglePayPaymentUtil(
     private val merchantName: String,
     private val googlePaySpecificData: PaymentProduct320SpecificData
 ) {
-
     /**
      * Creates an instance of [PaymentsClient] for use in an [Activity].
      */
@@ -208,7 +207,7 @@ class GooglePayPaymentUtil(
                     getTransactionInfo(
                         amountOfMoney.amount!!,
                         countryCode,
-                        amountOfMoney.currencyCode!!
+                        amountOfMoney.currencyCode
                     )
                 )
                 put("merchantInfo", merchantInfo)

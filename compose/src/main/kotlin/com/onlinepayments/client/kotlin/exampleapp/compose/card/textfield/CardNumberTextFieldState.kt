@@ -1,6 +1,12 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
- */
+/*
+* Do not remove or alter the notices in this preamble.
+*
+* Copyright © 2026 Worldline and/or its affiliates.
+*
+* All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+*
+* Please contact Worldline for questions regarding license and user rights.
+*/
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.card.textfield
 
@@ -12,7 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.onlinepayments.client.kotlin.exampleapp.common.R
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.IsValid
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.TextFieldState
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
 
 /**
  * Class for holding the state of a Card number field.
@@ -27,7 +33,7 @@ class CardNumberTextFieldState(
     val leadingIcon: ImageVector,
     trailingIconUrl: String = "",
     isLoading: Boolean = false,
-    val id : String,
+    val id: String,
     var mask: String? = null,
     var maxSize: Int = Int.MAX_VALUE,
     var lastCheckedCardValue: String = "",

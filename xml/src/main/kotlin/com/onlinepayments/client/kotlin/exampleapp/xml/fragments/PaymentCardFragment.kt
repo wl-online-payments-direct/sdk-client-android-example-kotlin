@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.xml.fragments
@@ -15,7 +21,6 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.onlinepayments.client.kotlin.exampleapp.xml.databinding.FragmentPaymentCardBinding
 import com.onlinepayments.client.kotlin.exampleapp.common.PaymentCardViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants.CARD_HOLDER
@@ -27,19 +32,18 @@ import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentCardUISta
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
-import com.onlinepayments.client.kotlin.exampleapp.common.utils.ValidationErrorMessageMapper
 import com.onlinepayments.client.kotlin.exampleapp.xml.R
 import com.onlinepayments.client.kotlin.exampleapp.xml.card.CardFieldAfterTextChangedListener
 import com.onlinepayments.client.kotlin.exampleapp.xml.card.PaymentCardField
+import com.onlinepayments.client.kotlin.exampleapp.xml.databinding.FragmentPaymentCardBinding
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.deepForEach
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.hideKeyboard
-import com.onlinepayments.sdk.client.android.model.PreparedPaymentRequest
-import com.onlinepayments.sdk.client.android.model.iin.IinStatus
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFileAttribute
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
-import com.onlinepayments.sdk.client.android.model.paymentproduct.Tooltip
-import com.onlinepayments.sdk.client.android.model.validation.ValidationErrorMessage
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFileAttribute
+import com.onlinepayments.sdk.client.android.domain.iin.IinDetailStatus
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
+import com.onlinepayments.sdk.client.android.domain.validation.ValidationErrorMessage
 
 class PaymentCardFragment : Fragment() {
     private var _binding: FragmentPaymentCardBinding? = null
@@ -50,7 +54,7 @@ class PaymentCardFragment : Fragment() {
 
     private val implementedPaymentProductFields = mutableMapOf<String, PaymentCardField>()
 
-    private var accountOnFilePaymentProductId: String? = null
+    private var accountOnFilePaymentProductId: Int? = null
 
     // Use this listener for all card fields to receive updates when a text field changes.
     // It is not necessary to create a separate listener for each field.
@@ -67,7 +71,7 @@ class PaymentCardFragment : Fragment() {
 
         override fun onToolTipClicked(paymentProductField: PaymentProductField) {
             view?.clearFocus()
-            paymentProductField.displayHints.tooltip?.let { tooltip ->
+            paymentProductField.displayHints.tooltipLabel?.let { tooltip ->
                 showCardFieldTooltipBottomSheetDialog(tooltip)
             }
         }
@@ -100,7 +104,7 @@ class PaymentCardFragment : Fragment() {
                 (paymentSharedViewModel.selectedPaymentProduct as AccountOnFile).paymentProductId
         }
 
-        paymentCardViewModel.session = paymentSharedViewModel.session
+        paymentCardViewModel.sdk = paymentSharedViewModel.sdk
         paymentCardViewModel.paymentContext = paymentSharedViewModel.paymentContext
 
         paymentCardViewModel.getPaymentProduct(
@@ -153,14 +157,14 @@ class PaymentCardFragment : Fragment() {
 
                 is PaymentCardUIState.IinFailed -> {
                     when (paymentCardUiState.throwable.message) {
-                        IinStatus.UNKNOWN.name -> binding.paymentCardFieldCardNumber.setError(
+                        IinDetailStatus.UNKNOWN.name -> binding.paymentCardFieldCardNumber.setError(
                             StringProvider.retrieveString(
                                 "validationErrors_iin_label",
                                 requireContext()
                             )
                         )
 
-                        IinStatus.EXISTING_BUT_NOT_ALLOWED.name -> binding.paymentCardFieldCardNumber.setError(
+                        IinDetailStatus.EXISTING_BUT_NOT_ALLOWED.name -> binding.paymentCardFieldCardNumber.setError(
                             StringProvider.retrieveString(
                                 "validationErrors_allowedInContext_label",
                                 requireContext()
@@ -252,7 +256,7 @@ class PaymentCardFragment : Fragment() {
 
                 is Status.Success -> {
                     val encryptedFieldsData =
-                        (encryptedPaymentRequestStatus.data as PreparedPaymentRequest).encryptedFields
+                        (encryptedPaymentRequestStatus.data as EncryptedRequest).encryptedCustomerInput
                     findNavController().navigate(
                         PaymentCardFragmentDirections.navigateToPaymentResultFragment(
                             encryptedFieldsData
@@ -290,10 +294,7 @@ class PaymentCardFragment : Fragment() {
             fieldErrors.forEach { validationErrorMessage ->
                 if (paymentProductsField.key == validationErrorMessage.paymentProductFieldId) {
                     paymentProductsField.value.setError(
-                        ValidationErrorMessageMapper.mapValidationErrorMessageToString(
-                            requireContext(),
-                            validationErrorMessage
-                        )
+                        validationErrorMessage.errorMessage
                     )
                 }
             }
@@ -327,9 +328,10 @@ class PaymentCardFragment : Fragment() {
 
     private fun updateCardFieldByAccountOnFilePaymentProduct(accountOnFile: AccountOnFile) {
         implementedPaymentProductFields.forEach { implementedPaymentProductField ->
-            accountOnFile.attributes.firstOrNull { it.key == implementedPaymentProductField.key }
+            accountOnFile.getWritableAttributes()
+                .firstOrNull { it.key == implementedPaymentProductField.key }
                 ?.let { attribute ->
-                    if (!attribute.isEditingAllowed() || attribute.key == CARD_NUMBER) {
+                    if (attribute.key == CARD_NUMBER) {
                         // CARD_NUMBER field should always be disabled for AccountOnFile
                         implementedPaymentProductField.value.removePaymentCardMaskTextWatcher()
                         implementedPaymentProductField.value.deepForEach { isEnabled = false }
@@ -351,12 +353,7 @@ class PaymentCardFragment : Fragment() {
     ) {
         when (attribute.key) {
             CARD_NUMBER -> {
-                val formattedValue =
-                    accountOnFile.displayHints?.labelTemplate?.firstOrNull()?.mask?.let { mask ->
-                        accountOnFile.getMaskedValue(CARD_NUMBER, mask)
-                    } ?: run {
-                        accountOnFile.getLabel()
-                    }
+                val formattedValue = accountOnFile.label ?: ""
 
                 paymentProductField.value.setPaymentProductFieldValue(
                     formattedValue
@@ -377,10 +374,10 @@ class PaymentCardFragment : Fragment() {
         }
     }
 
-    private fun showCardFieldTooltipBottomSheetDialog(tooltip: Tooltip) {
+    private fun showCardFieldTooltipBottomSheetDialog(tooltip: String) {
         BottomSheetDialog(requireContext()).apply {
             setContentView(R.layout.bottomsheet_information)
-            findViewById<TextView>(R.id.tvInformationText)?.text = tooltip.label
+            findViewById<TextView>(R.id.tvInformationText)?.text = tooltip
             findViewById<ImageView>(R.id.ivInformationImage)?.visibility = View.GONE
         }.show()
     }

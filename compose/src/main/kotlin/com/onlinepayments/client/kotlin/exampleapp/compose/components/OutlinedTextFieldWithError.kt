@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.components
@@ -66,7 +72,6 @@ fun OutlinedTextFieldWithError(
             onValueChange = {
                 if (it.annotatedString.text.isTabEvent()) return@OutlinedTextField
                 if (it.annotatedString.text.isValidInput(keyboardOptions.keyboardType)) {
-                    textFieldValueState = it
                     if (value != it.text) {
                         onValueChange(it.text)
                     }

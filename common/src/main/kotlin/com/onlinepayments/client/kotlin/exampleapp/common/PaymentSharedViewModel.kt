@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -24,10 +24,13 @@ import androidx.lifecycle.viewModelScope
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayConfiguration
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.model.PaymentContext
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
-import com.onlinepayments.sdk.client.android.session.Session
+import com.onlinepayments.sdk.client.android.domain.PaymentContext
+import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.configuration.SdkConfiguration
+import com.onlinepayments.sdk.client.android.domain.configuration.SessionData
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.facade.OnlinePaymentsSdk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -42,10 +45,10 @@ import java.io.IOException
 class PaymentSharedViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStoreCoroutineScope = CoroutineScope(Dispatchers.IO)
 
-    lateinit var session: Session
+    lateinit var sdk: OnlinePaymentsSdk
         private set
 
-    lateinit var paymentContext: PaymentContext
+    lateinit var paymentContext: PaymentContextWithAmount
         private set
 
     var googlePayConfiguration = GooglePayConfiguration(false, "", "")
@@ -54,10 +57,10 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
     val globalErrorMessage = MutableLiveData("")
     val paymentProductsStatus = MutableLiveData<Status>()
     var selectedPaymentProduct: Any? = null
-    val selectedPaymentProductId: String?
+    val selectedPaymentProductId: Int?
         get() = when (val paymentProduct = selectedPaymentProduct) {
             is BasicPaymentProduct -> {
-                paymentProduct.getId()
+                paymentProduct.id
             }
 
             is AccountOnFile -> {
@@ -66,7 +69,7 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
 
             else -> {
                 // This case should not happen
-                ""
+                null
             }
         }
 
@@ -77,7 +80,7 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
     val googlePayData = MutableLiveData<String>()
 
     /**
-     * Initialize a Session which can be used to do API calls
+     * Initialize a Sdk session which can be used to do API calls
      * The result is saved in this shared ViewModel
      */
     fun initializeSession(
@@ -89,15 +92,21 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
         appIdentifier: String,
         loggingEnabled: Boolean = false
     ) {
-        session = Session(
-            clientSessionId,
-            customerId,
-            clientApiUrl,
-            assetUrl,
-            environmentIsProduction,
-            appIdentifier,
-            loggingEnabled,
-            getApplication<Application>().applicationContext
+        sdk = OnlinePaymentsSdk(
+            SessionData(
+                clientSessionId,
+                customerId,
+                clientApiUrl,
+                assetUrl,
+            ),
+            getApplication<Application>().applicationContext,
+            SdkConfiguration(
+                environmentIsProduction,
+                appIdentifier,
+                null,
+                loggingEnabled
+            )
+
         )
         dataStoreCoroutineScope.launch {
             saveInputToDataStore(CLIENT_SESSION_ID_KEY, clientSessionId)
@@ -113,10 +122,10 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
      * Set paymentContext, so it can be retrieved at a later stage
      * The result is saved in this shared ViewModel
      */
-    fun setPaymentContext(paymentContext: PaymentContext) {
+    fun setPaymentContext(paymentContext: PaymentContextWithAmount) {
         this.paymentContext = paymentContext
         dataStoreCoroutineScope.launch {
-            paymentContext.amountOfMoney?.amount?.toString()?.let { amount ->
+            paymentContext.amountOfMoney.amount?.toString()?.let { amount ->
                 saveInputToDataStore(AMOUNT_KEY, amount)
             }
 
@@ -124,7 +133,7 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
                 saveInputToDataStore(COUNTRY_CODE_KEY, countryCode)
             }
 
-            paymentContext.amountOfMoney?.currencyCode?.let { currencyCode ->
+            paymentContext.amountOfMoney.currencyCode.let { currencyCode ->
                 saveInputToDataStore(CURRENCY_CODE_KEY, currencyCode)
             }
         }
@@ -138,8 +147,8 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
 
         viewModelScope.launch {
             try {
-                val items = session.getBasicPaymentItems(paymentContext)
-                paymentProductsStatus.postValue(Status.Success(items))
+                val basicPaymentProducts = sdk.getBasicPaymentProducts(paymentContext)
+                paymentProductsStatus.postValue(Status.Success(basicPaymentProducts))
             } catch (e: Exception) {
                 paymentProductsStatus.postValue(Status.Failed(e))
             }

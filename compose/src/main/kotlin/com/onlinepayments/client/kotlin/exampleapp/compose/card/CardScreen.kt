@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.card
@@ -40,9 +46,9 @@ import com.onlinepayments.client.kotlin.exampleapp.compose.components.FailedText
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.LabelledCheckbox
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.PrimaryButton
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.ProgressIndicator
-import com.onlinepayments.sdk.client.android.model.PreparedPaymentRequest
-import com.onlinepayments.sdk.client.android.model.iin.IinStatus
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.iin.IinDetailStatus
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
 
 @ExperimentalComposeUiApi
 @Composable
@@ -57,7 +63,7 @@ fun CardScreen(
     val cardFields = cardScreenViewModel.cardFields
 
     LaunchedEffect(true) {
-        paymentCardViewModel.session = paymentSharedViewModel.session
+        paymentCardViewModel.sdk = paymentSharedViewModel.sdk
         paymentCardViewModel.paymentContext = paymentSharedViewModel.paymentContext
         paymentCardViewModel.getPaymentProduct(paymentSharedViewModel.selectedPaymentProduct)
     }
@@ -82,7 +88,7 @@ fun CardScreen(
 
         is Status.Success -> {
             val encryptedDataFields =
-                ((encryptedPaymentRequestStatus as Status.Success).data as PreparedPaymentRequest).encryptedFields
+                ((encryptedPaymentRequestStatus as Status.Success).data as EncryptedRequest).encryptedCustomerInput
 
             updateValuesOnSuccessStatus(cardScreenViewModel, paymentCardViewModel)
 
@@ -109,7 +115,7 @@ fun CardScreen(
         val productId = paymentSharedViewModel.selectedPaymentProductId ?: return
         updateValuesOnSuccessUIState(
             paymentProductFieldsUiState,
-            productId,
+            productId.toString(),
             cardScreenViewModel,
             paymentCardViewModel,
             cardFields,
@@ -302,7 +308,7 @@ private fun IinFailedStateContent(
     rememberCardValue: (Boolean) -> Unit
 ) {
     when (uiState.throwable.message) {
-        IinStatus.UNKNOWN.name -> {
+        IinDetailStatus.UNKNOWN.name -> {
             cardFields.cardNumberField.networkErrorMessage =
                 StringProvider.retrieveString(
                     "validationErrors_iin_label",
@@ -310,7 +316,7 @@ private fun IinFailedStateContent(
                 )
         }
 
-        IinStatus.EXISTING_BUT_NOT_ALLOWED.name -> {
+        IinDetailStatus.EXISTING_BUT_NOT_ALLOWED.name -> {
             cardFields.cardNumberField.networkErrorMessage =
                 StringProvider.retrieveString(
                     "validationErrors_allowedInContext_label",

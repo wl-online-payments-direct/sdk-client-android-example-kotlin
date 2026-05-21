@@ -13,7 +13,7 @@ android {
     namespace = "com.onlinepayments.client.kotlin.exampleapp.common"
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 23
         compileSdk = 35
     }
 

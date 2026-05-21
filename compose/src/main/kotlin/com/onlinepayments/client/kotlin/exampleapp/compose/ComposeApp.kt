@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose
@@ -61,7 +67,7 @@ fun ComposeApp(paymentSharedViewModel: PaymentSharedViewModel, launchGooglePay: 
     val configurationViewModel: ConfigurationViewModel = viewModel()
 
     val encryptedFieldsData = paymentSharedViewModel.googlePayData.observeAsState("")
-    if (encryptedFieldsData.value.isNotBlank()){
+    if (encryptedFieldsData.value.isNotBlank()) {
         navController.navigate("${PaymentScreen.RESULT.route}/${encryptedFieldsData.value}")
     }
 
@@ -196,6 +202,7 @@ private fun enterTransitionConfigurationRoute(
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -210,6 +217,7 @@ private fun exitTransitionConfigurationRoute(
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -222,11 +230,13 @@ private fun enterTransitionProductRoute(scope: AnimatedContentTransitionScope<Na
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         PaymentScreen.CARD.route ->
             scope.slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -239,11 +249,13 @@ private fun exitTransitionProductRoute(scope: AnimatedContentTransitionScope<Nav
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         PaymentScreen.CARD.route ->
             scope.slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -256,11 +268,13 @@ private fun enterTransitionCardRoute(scope: AnimatedContentTransitionScope<NavBa
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         PaymentScreen.RESULT.route ->
             scope.slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -273,11 +287,13 @@ private fun exitTransitionCardRoute(scope: AnimatedContentTransitionScope<NavBac
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         PaymentScreen.RESULT.route ->
             scope.slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -290,6 +306,7 @@ private fun enterTransitionResultRoute(scope: AnimatedContentTransitionScope<Nav
                 AnimatedContentTransitionScope.SlideDirection.Left,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }
@@ -302,6 +319,7 @@ private fun exitTransitionResultRoute(scope: AnimatedContentTransitionScope<NavB
                 AnimatedContentTransitionScope.SlideDirection.Right,
                 animationSpec = tween(700)
             )
+
         else -> null
     }
 }

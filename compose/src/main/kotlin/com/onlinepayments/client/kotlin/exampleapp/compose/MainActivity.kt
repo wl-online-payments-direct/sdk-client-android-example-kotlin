@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -22,8 +22,8 @@ import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentUtil
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.model.PreparedPaymentRequest
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
                 is Status.Success -> {
                     val encryptedFieldsData =
-                        (encryptedPaymentRequestStatus.data as PreparedPaymentRequest).encryptedFields
+                        (encryptedPaymentRequestStatus.data as EncryptedRequest).encryptedCustomerInput
                     paymentSharedViewModel.googlePayData.value = encryptedFieldsData
                 }
 
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         val amountOfMoney = paymentSharedViewModel.paymentContext.amountOfMoney
         val countryCode = paymentSharedViewModel.paymentContext.countryCode
 
-        if (specificData == null || amountOfMoney?.amount == null || amountOfMoney.currencyCode.isNullOrBlank() || countryCode.isNullOrBlank()) {
+        if (specificData == null || amountOfMoney.amount == null || amountOfMoney.currencyCode.isBlank() || countryCode.isNullOrBlank()) {
             paymentSharedViewModel.globalErrorMessage.value = "Missing required payment data"
             return
         }
@@ -215,7 +215,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchGooglePay() {
-        paymentGooglePayViewModel.setSession(paymentSharedViewModel.session)
+        paymentGooglePayViewModel.setSdk(paymentSharedViewModel.sdk)
         paymentGooglePayViewModel.getGooglePayPaymentProductDetails(
             paymentSharedViewModel.paymentContext
         )

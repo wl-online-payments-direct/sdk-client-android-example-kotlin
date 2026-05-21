@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.xml.fragments
@@ -21,10 +27,9 @@ import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
 import com.onlinepayments.client.kotlin.exampleapp.xml.R
 import com.onlinepayments.client.kotlin.exampleapp.xml.databinding.FragmentPaymentProductBinding
 import com.onlinepayments.client.kotlin.exampleapp.xml.product.PaymentProductAdapter
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentItem
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentItems
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProducts
 
 class PaymentProductFragment : Fragment() {
     private var _binding: FragmentPaymentProductBinding? = null
@@ -68,15 +73,15 @@ class PaymentProductFragment : Fragment() {
         paymentSharedViewModel.paymentProductsStatus.observe(viewLifecycleOwner) { paymentProductsStatus ->
             if (paymentProductsStatus is Status.Success) {
                 val paymentProducts = mutableListOf<Any>()
-                val basicPaymentItems = paymentProductsStatus.data as BasicPaymentItems
-                if (basicPaymentItems.accountsOnFile.isNotEmpty()) {
+                val basicPaymentProducts = paymentProductsStatus.data as BasicPaymentProducts
+                if (basicPaymentProducts.accountsOnFile.isNotEmpty()) {
                     paymentProducts.add(
                         StringProvider.retrieveString(
                             "paymentProductSelection_accountsOnFileTitle",
                             requireContext()
                         )
                     )
-                    paymentProducts.addAll(basicPaymentItems.accountsOnFile)
+                    paymentProducts.addAll(basicPaymentProducts.accountsOnFile)
                     paymentProducts.add(
                         StringProvider.retrieveString(
                             "paymentProductSelection_paymentProductsTitle",
@@ -84,25 +89,25 @@ class PaymentProductFragment : Fragment() {
                         )
                     )
                 }
-                paymentProducts.addAll(basicPaymentItems.basicPaymentItems)
+                paymentProducts.addAll(basicPaymentProducts.paymentProducts)
                 paymentProductAdapter.paymentProducts = paymentProducts.toList()
             }
         }
     }
 
-    private fun onPaymentProductClicked(basicPaymentItem: BasicPaymentItem) {
-        paymentSharedViewModel.selectedPaymentProduct = basicPaymentItem
-        when (basicPaymentItem) {
-            is BasicPaymentProduct -> {
+    private fun onPaymentProductClicked(basicPaymentProduct: BasicPaymentProduct) {
+        paymentSharedViewModel.selectedPaymentProduct = basicPaymentProduct
+        when (basicPaymentProduct) {
+            else -> {
                 when {
-                    basicPaymentItem.paymentMethod.equals(
+                    basicPaymentProduct.paymentMethod.equals(
                         Constants.PAYMENT_METHOD_CARD,
                         ignoreCase = true
                     ) -> {
                         findNavController().navigate(PaymentProductFragmentDirections.navigateToPaymentCardFragment())
                     }
 
-                    basicPaymentItem.getId().equals(Constants.GOOGLE_PAY_PRODUCT_ID) -> {
+                    basicPaymentProduct.id?.equals(Constants.GOOGLE_PAY_PRODUCT_ID) == true -> {
                         findNavController().navigate(PaymentProductFragmentDirections.navigateToGooglePayFragment())
                     }
 
@@ -110,10 +115,6 @@ class PaymentProductFragment : Fragment() {
                         showPaymentProductNotImplementedBottomSheetDialog()
                     }
                 }
-            }
-
-            else -> {
-                showPaymentProductNotImplementedBottomSheetDialog()
             }
         }
     }

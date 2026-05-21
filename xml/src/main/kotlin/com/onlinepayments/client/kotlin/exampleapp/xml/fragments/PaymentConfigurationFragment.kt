@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -38,8 +38,8 @@ import com.onlinepayments.client.kotlin.exampleapp.xml.databinding.FragmentPayme
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.deepForEach
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.getStringFromClipboard
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.hideKeyboard
-import com.onlinepayments.sdk.client.android.model.AmountOfMoney
-import com.onlinepayments.sdk.client.android.model.PaymentContext
+import com.onlinepayments.sdk.client.android.domain.AmountOfMoneyWithAmount
+import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -92,15 +92,36 @@ class PaymentConfigurationFragment : Fragment() {
 
     private fun initLayout() {
         configurationInputFields = listOf(
-            Pair(binding.tilPaymentConfigurationClientSessionId, binding.etPaymentConfigurationClientSessionId),
-            Pair(binding.tilPaymentConfigurationCustomerId, binding.etPaymentConfigurationCustomerId),
-            Pair(binding.tilPaymentConfigurationClientApiUrl, binding.etPaymentConfigurationClientApiUrl),
+            Pair(
+                binding.tilPaymentConfigurationClientSessionId,
+                binding.etPaymentConfigurationClientSessionId
+            ),
+            Pair(
+                binding.tilPaymentConfigurationCustomerId,
+                binding.etPaymentConfigurationCustomerId
+            ),
+            Pair(
+                binding.tilPaymentConfigurationClientApiUrl,
+                binding.etPaymentConfigurationClientApiUrl
+            ),
             Pair(binding.tilPaymentConfigurationAssetsUrl, binding.etPaymentConfigurationAssetsUrl),
             Pair(binding.tilPaymentConfigurationAmount, binding.etPaymentConfigurationAmount),
-            Pair(binding.tilPaymentConfigurationCountryCode, binding.etPaymentConfigurationCountryCode),
-            Pair(binding.tilPaymentConfigurationCurrencyCode, binding.etPaymentConfigurationCurrencyCode),
-            Pair(binding.tilPaymentConfigurationMerchantId, binding.etPaymentConfigurationMerchantId),
-            Pair(binding.tilPaymentConfigurationMerchantName, binding.etPaymentConfigurationMerchantName)
+            Pair(
+                binding.tilPaymentConfigurationCountryCode,
+                binding.etPaymentConfigurationCountryCode
+            ),
+            Pair(
+                binding.tilPaymentConfigurationCurrencyCode,
+                binding.etPaymentConfigurationCurrencyCode
+            ),
+            Pair(
+                binding.tilPaymentConfigurationMerchantId,
+                binding.etPaymentConfigurationMerchantId
+            ),
+            Pair(
+                binding.tilPaymentConfigurationMerchantName,
+                binding.etPaymentConfigurationMerchantName
+            )
         )
 
         binding.btnPaymentConfigurationProceedToCheckout.loadingButtonMaterialButton.setOnClickListener {
@@ -264,7 +285,8 @@ class PaymentConfigurationFragment : Fragment() {
                 textInput.first.id == binding.tilPaymentConfigurationMerchantName.id
             ) {
                 if (textInput.second.text?.isBlank() == true) {
-                    textInput.first.error = getString(string.payment_configuration_field_not_valid_error)
+                    textInput.first.error =
+                        getString(string.payment_configuration_field_not_valid_error)
                     return false
                 }
             }
@@ -290,8 +312,8 @@ class PaymentConfigurationFragment : Fragment() {
         }
 
         paymentSharedViewModel.setPaymentContext(
-            PaymentContext(
-                AmountOfMoney(
+            PaymentContextWithAmount(
+                AmountOfMoneyWithAmount(
                     amount, binding.etPaymentConfigurationCurrencyCode.text.toString()
                 ),
                 binding.etPaymentConfigurationCountryCode.text.toString(),
@@ -355,7 +377,8 @@ class PaymentConfigurationFragment : Fragment() {
                 binding.etPaymentConfigurationAssetsUrl.setText(this.assetUrl)
             }
         } catch (exception: JsonSyntaxException) {
-            paymentSharedViewModel.globalErrorMessage.value = "Json data from clipboard can't be parsed."
+            paymentSharedViewModel.globalErrorMessage.value =
+                "Json data from clipboard can't be parsed."
             Log.e(javaClass.name, exception.toString())
         }
     }

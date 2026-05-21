@@ -1,17 +1,23 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.common.utils
 
-import com.onlinepayments.sdk.client.android.model.api.ErrorResponse
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.exceptions.SdkException
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
 
 sealed class PaymentCardUIState {
     data object Loading : PaymentCardUIState()
-    data object None: PaymentCardUIState()
-    class ApiError(val apiError: ErrorResponse) : PaymentCardUIState()
+    data object None : PaymentCardUIState()
+    class ApiError(val apiError: SdkException) : PaymentCardUIState()
     class Failed(val throwable: Throwable) : PaymentCardUIState()
     class IinFailed(val throwable: Throwable) : PaymentCardUIState()
     class Success(

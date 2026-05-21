@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose
@@ -30,16 +36,15 @@ import androidx.navigation.NavHostController
 import coil.compose.rememberAsyncImagePainter
 import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants
-import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants.CARD_NUMBER
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.BottomSheetContent
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.FailedText
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.ProgressIndicator
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentItems
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProducts
 
 @Composable
 fun ProductScreen(
@@ -79,8 +84,8 @@ fun ProductContent(
         }
 
         is Status.Success -> {
-            PaymentProductItems(
-                basicPaymentItems = paymentProductStatus.data as BasicPaymentItems,
+            BasicPaymentProducts(
+                basicPaymentProducts = paymentProductStatus.data as BasicPaymentProducts,
                 assetsBaseUrl = assetsBaseUrl,
                 onItemClicked = { onItemClicked(it) }
             )
@@ -97,8 +102,8 @@ fun ProductContent(
 }
 
 @Composable
-private fun PaymentProductItems(
-    basicPaymentItems: BasicPaymentItems,
+private fun BasicPaymentProducts(
+    basicPaymentProducts: BasicPaymentProducts,
     assetsBaseUrl: String,
     onItemClicked: (Any) -> Unit
 ) {
@@ -107,7 +112,7 @@ private fun PaymentProductItems(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        if (basicPaymentItems.accountsOnFile.isNotEmpty()) {
+        if (basicPaymentProducts.accountsOnFile.isNotEmpty()) {
             item {
                 SectionHeader(
                     text = StringProvider.retrieveString(
@@ -118,20 +123,15 @@ private fun PaymentProductItems(
                 )
             }
 
-            items(basicPaymentItems.accountsOnFile) { accountOnFile ->
-                val basicPaymentItem =
-                    basicPaymentItems.basicPaymentItems.find {
-                        it.getId() == accountOnFile.paymentProductId
+            items(basicPaymentProducts.accountsOnFile) { accountOnFile ->
+                val paymentProduct =
+                    basicPaymentProducts.paymentProducts.find {
+                        it.id == accountOnFile.paymentProductId
                     }
-                PaymentProductItem(
-                    imageUrl = basicPaymentItem?.getDisplayHintsList()?.firstOrNull()?.logoUrl,
-                    label = accountOnFile.displayHints?.labelTemplate?.getOrNull(0)?.mask?.let { mask ->
-                        accountOnFile.getMaskedValue(CARD_NUMBER, mask)
-                    }
-                        ?: run {
-                            accountOnFile.getLabel()
-                        },
-                    onItemClicked = {
+                PaymentProductElement(
+                    imageUrl = paymentProduct?.logo,
+                    label = accountOnFile.label ?: "",
+                    onPaymentProductClicked = {
                         onItemClicked(accountOnFile)
                     }
                 )
@@ -148,13 +148,12 @@ private fun PaymentProductItems(
             }
         }
 
-        items(basicPaymentItems.basicPaymentItems) { basicPaymentItem ->
-            PaymentProductItem(
-                imageUrl = assetsBaseUrl + basicPaymentItem.getDisplayHintsList()
-                    .firstOrNull()?.logoUrl,
-                label = basicPaymentItem.getDisplayHintsList().firstOrNull()?.label ?: "",
-                onItemClicked = {
-                    onItemClicked(basicPaymentItem)
+        items(basicPaymentProducts.paymentProducts) { paymentProduct ->
+            PaymentProductElement(
+                imageUrl = assetsBaseUrl + paymentProduct.logo,
+                label = paymentProduct.label ?: "",
+                onPaymentProductClicked = {
+                    onItemClicked(paymentProduct)
                 })
         }
     }
@@ -170,13 +169,17 @@ private fun SectionHeader(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun PaymentProductItem(imageUrl: String?, label: String, onItemClicked: () -> Unit) {
+private fun PaymentProductElement(
+    imageUrl: String?,
+    label: String,
+    onPaymentProductClicked: () -> Unit
+) {
     Surface(
         elevation = 4.dp,
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier
             .padding(vertical = 6.dp)
-            .clickable { onItemClicked() }) {
+            .clickable { onPaymentProductClicked() }) {
         Row(
             modifier = Modifier
                 .padding(12.dp)
@@ -223,7 +226,7 @@ private fun navigateToScreen(
                     navController.navigate(PaymentScreen.CARD.route)
                 }
 
-                selectedPaymentProduct.getId().equals(Constants.GOOGLE_PAY_PRODUCT_ID) -> {
+                selectedPaymentProduct.id?.equals(Constants.GOOGLE_PAY_PRODUCT_ID) == true -> {
                     launchGooglePay()
                 }
 

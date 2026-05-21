@@ -1,5 +1,11 @@
-/**
- * Copyright © 2024 Global Collect Services. All rights reserved.
+/*
+ * Do not remove or alter the notices in this preamble.
+ *
+ * Copyright © 2026 Worldline and/or its affiliates.
+ *
+ * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
+ *
+ * Please contact Worldline for questions regarding license and user rights.
  */
 
 package com.onlinepayments.client.kotlin.exampleapp.compose.card
@@ -12,13 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants.CARD_NUMBER
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
-import com.onlinepayments.client.kotlin.exampleapp.common.utils.ValidationErrorMessageMapper
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.TextFieldState
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
-import com.onlinepayments.sdk.client.android.model.validation.ValidationErrorMessage
-import com.onlinepayments.sdk.client.android.model.validation.ValidationRuleLength
-import com.onlinepayments.sdk.client.android.model.validation.ValidationRuleRegex
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.validation.ValidationErrorMessage
+import com.onlinepayments.sdk.client.android.domain.validation.rules.ValidationRuleLength
+import com.onlinepayments.sdk.client.android.domain.validation.rules.ValidationRuleRegex
 
 class CardScreenViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -41,7 +46,7 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         paymentProductFields.forEach { paymentProductField ->
             var validationRuleLength: ValidationRuleLength? = null
 
-            for (validationRule in paymentProductField.dataRestrictions.getValidationRules()) {
+            for (validationRule in paymentProductField.dataRestrictions.validationRules) {
                 validationRuleLength = validationRule as? ValidationRuleLength
             }
 
@@ -128,7 +133,7 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         context: Context
     ) {
         // Check if the field validates against a full year format (e.g., 12/2035)
-        val hasFullYearFormat = paymentProductField.dataRestrictions.getValidationRules()
+        val hasFullYearFormat = paymentProductField.dataRestrictions.validationRules
             .filterIsInstance<ValidationRuleRegex>()
             .any { it.pattern.toRegex().matches("122035") }
 
@@ -170,7 +175,7 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
             )
             mask = paymentProductField.displayHints.mask
             maxSize = validationRuleLength?.getMaxLength() ?: Int.MAX_VALUE
-            tooltipText = paymentProductField.displayHints.tooltip?.label ?: ""
+            tooltipText = paymentProductField.displayHints.tooltipLabel ?: ""
             this.paymentProductField = paymentProductField
         }
 
@@ -215,11 +220,8 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         cardFields.securityNumberField.networkErrorMessage = ""
         cardFields.cardHolderField.networkErrorMessage = ""
         fieldErrors.forEach { validationErrorMessage ->
-            val errorMessage =
-                ValidationErrorMessageMapper.mapValidationErrorMessageToString(
-                    getApplication<Application>().applicationContext,
-                    validationErrorMessage
-                )
+            val errorMessage = validationErrorMessage.errorMessage
+
             when (validationErrorMessage.paymentProductFieldId) {
                 cardFields.cardNumberField.id -> {
                     cardFields.cardNumberField.networkErrorMessage = errorMessage
@@ -258,23 +260,23 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         textFieldState: TextFieldState
     ) {
         cardFields.rememberCardField.visible.value = false
-        accountOnFile.attributes.firstOrNull { it.key == paymentProductFieldId }
+        accountOnFile.getWritableAttributes().firstOrNull { it.key == paymentProductFieldId }
             ?.let { attribute ->
                 textFieldState.text = if (paymentProductFieldId == cardFields.cardNumberField.id) {
-                    accountOnFile.displayHints?.labelTemplate?.getOrNull(0)?.mask?.let { mask ->
+                    accountOnFile.label?.let { char ->
                         cardFields.cardNumberField.mask =
-                            mask.replace(
+                            char.replace(
                                 "9",
                                 "*"
                             )
                     }
-                    accountOnFile.getLabel()
+                    accountOnFile.label ?: ""
                 } else {
                     attribute.value
                 }
 
                 // CARD_NUMBER field should always be disabled for AccountOnFile) {
-                if (!attribute.isEditingAllowed() || attribute.key == CARD_NUMBER) {
+                if (attribute.key == CARD_NUMBER) {
                     textFieldState.enabled = false
                 }
             }

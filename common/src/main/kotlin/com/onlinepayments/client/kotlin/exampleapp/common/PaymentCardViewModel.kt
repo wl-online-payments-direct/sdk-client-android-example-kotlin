@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -18,28 +18,30 @@ import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.FormValidationResult
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentCardUIState
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.exception.ApiException
-import com.onlinepayments.sdk.client.android.exception.EncryptDataException
-import com.onlinepayments.sdk.client.android.model.PaymentContext
-import com.onlinepayments.sdk.client.android.model.PaymentRequest
-import com.onlinepayments.sdk.client.android.model.iin.IinDetailsResponse
-import com.onlinepayments.sdk.client.android.model.iin.IinStatus
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFile
-import com.onlinepayments.sdk.client.android.model.paymentproduct.AccountOnFileAttribute
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
-import com.onlinepayments.sdk.client.android.model.paymentproduct.PaymentProductField
-import com.onlinepayments.sdk.client.android.session.Session
+import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
+import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFileAttribute
+import com.onlinepayments.sdk.client.android.domain.exceptions.EncryptionException
+import com.onlinepayments.sdk.client.android.domain.exceptions.ResponseException
+import com.onlinepayments.sdk.client.android.domain.iin.IinDetailStatus
+import com.onlinepayments.sdk.client.android.domain.iin.IinDetailsResponse
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.PaymentRequest
+import com.onlinepayments.sdk.client.android.facade.OnlinePaymentsSdk
+
 import kotlinx.coroutines.launch
 
 /**
  * ViewModel for retrieving payment products, also validates all card fields
  */
 class PaymentCardViewModel(application: Application) : AndroidViewModel(application) {
-    lateinit var session: Session
-    lateinit var paymentContext: PaymentContext
+    lateinit var sdk: OnlinePaymentsSdk
+
+    lateinit var paymentContext: PaymentContextWithAmount
 
     val encryptedPaymentRequestStatus = MutableLiveData<Status>()
-    private val paymentRequest = PaymentRequest()
+    lateinit var paymentRequest: PaymentRequest
 
     val paymentProductFieldsUIState = MutableLiveData<PaymentCardUIState>(PaymentCardUIState.None)
 
@@ -57,9 +59,9 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
 
             paymentRequest.getValues().forEach { (fieldId, fieldValue) ->
                 if (fieldValue.isBlank()) {
-                    val productField = product?.getPaymentProductFieldById(fieldId)
+                    val productField = product.getField(fieldId)
 
-                    if (productField?.dataRestrictions?.isRequired() == true) {
+                    if (productField?.isRequired == true) {
                         return false
                     }
                 }
@@ -76,7 +78,7 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
         when (selectedPaymentProduct) {
             is BasicPaymentProduct -> {
                 getPaymentProduct(
-                    selectedPaymentProduct.getId() ?: return,
+                    selectedPaymentProduct.id ?: return,
                     null,
                     true
                 )
@@ -101,11 +103,11 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
     fun getIINDetails(issuerIdentificationNumber: String) {
         viewModelScope.launch {
             try {
-                val response = session.getIinDetails(issuerIdentificationNumber, paymentContext)
+                val response = sdk.getIinDetails(issuerIdentificationNumber, paymentContext)
                 setUIStateBasedOnStatus(response)
-            } catch (_: ApiException) {
+            } catch (_: ResponseException) {
                 paymentProductFieldsUIState.postValue(
-                    PaymentCardUIState.IinFailed(Exception(IinStatus.UNKNOWN.name))
+                    PaymentCardUIState.IinFailed(Exception(IinDetailStatus.UNKNOWN.name))
                 )
             } catch (e: Throwable) {
                 paymentProductFieldsUIState.postValue(
@@ -117,25 +119,25 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun setUIStateBasedOnStatus(iinDetailsResponse: IinDetailsResponse) {
         when (iinDetailsResponse.status) {
-            IinStatus.UNKNOWN ->
+            IinDetailStatus.UNKNOWN ->
                 paymentProductFieldsUIState.postValue(
-                    PaymentCardUIState.IinFailed(Exception(IinStatus.UNKNOWN.name))
+                    PaymentCardUIState.IinFailed(Exception(IinDetailStatus.UNKNOWN.name))
                 )
 
-            IinStatus.NOT_ENOUGH_DIGITS ->
+            IinDetailStatus.NOT_ENOUGH_DIGITS ->
                 paymentProductFieldsUIState.postValue(
-                    PaymentCardUIState.IinFailed(Exception(IinStatus.NOT_ENOUGH_DIGITS.name))
+                    PaymentCardUIState.IinFailed(Exception(IinDetailStatus.NOT_ENOUGH_DIGITS.name))
                 )
 
-            IinStatus.EXISTING_BUT_NOT_ALLOWED ->
+            IinDetailStatus.EXISTING_BUT_NOT_ALLOWED ->
                 paymentProductFieldsUIState.postValue(
-                    PaymentCardUIState.IinFailed(Exception(IinStatus.EXISTING_BUT_NOT_ALLOWED.name))
+                    PaymentCardUIState.IinFailed(Exception(IinDetailStatus.EXISTING_BUT_NOT_ALLOWED.name))
                 )
 
-            IinStatus.SUPPORTED -> {
+            IinDetailStatus.SUPPORTED -> {
                 val paymentProductId = iinDetailsResponse.paymentProductId
                 if (!paymentProductId.isNullOrBlank()) {
-                    getPaymentProduct(paymentProductId, null, false)
+                    getPaymentProduct(paymentProductId.toInt(), null, false)
                 } else {
                     paymentProductFieldsUIState.postValue(
                         PaymentCardUIState.IinFailed(Exception("Payment product ID is missing"))
@@ -145,7 +147,7 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
 
             else ->
                 paymentProductFieldsUIState.postValue(
-                    PaymentCardUIState.IinFailed(Exception(IinStatus.UNKNOWN.name))
+                    PaymentCardUIState.IinFailed(Exception(IinDetailStatus.UNKNOWN.name))
                 )
         }
     }
@@ -157,7 +159,7 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
      * or if you have already selected a specific payment product.
      */
     private fun getPaymentProduct(
-        paymentProductId: String,
+        paymentProductId: Int,
         accountOnFileId: String?,
         showLoadingIndicator: Boolean
     ) {
@@ -167,38 +169,33 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
 
         viewModelScope.launch {
             try {
-                val paymentProduct = session.getPaymentProduct(paymentProductId, paymentContext)
+                val paymentProduct = sdk.getPaymentProduct(paymentProductId, paymentContext)
 
-                if (paymentProduct != null) {
-                    val accountOnFile = accountOnFileId?.let {
-                        paymentProduct.getAccountOnFileById(it)
-                    }
-
-                    paymentProductFieldsUIState.postValue(
-                        PaymentCardUIState.Success(
-                            paymentProduct.getPaymentProductFields(),
-                            paymentProduct.getDisplayHintsList().firstOrNull()?.logoUrl.orEmpty(),
-                            accountOnFile
-                        )
-                    )
-
-                    paymentRequest.paymentProduct = paymentProduct
-                    if (!accountOnFileId.isNullOrBlank() && accountOnFile != null) {
-                        paymentRequest.accountOnFile = accountOnFile
-                    }
-
-                    if (liveFormValidating) {
-                        validateAllFields()
-                    }
-                } else {
-                    paymentProductFieldsUIState.postValue(
-                        PaymentCardUIState.IinFailed(Exception("Payment product not found"))
-                    )
+                val accountOnFile = accountOnFileId?.let {
+                    paymentProduct.accountsOnFile.find { it.id == accountOnFileId }
                 }
-            } catch (e: ApiException) {
-                val error = e.errorResponse
-                if (error != null) {
-                    paymentProductFieldsUIState.postValue(PaymentCardUIState.ApiError(error))
+
+                paymentProductFieldsUIState.postValue(
+                    PaymentCardUIState.Success(
+                        paymentProduct.fields,
+                        paymentProduct.logo.orEmpty(),
+                        accountOnFile
+                    )
+                )
+
+                paymentRequest = PaymentRequest(paymentProduct)
+
+                if (!accountOnFileId.isNullOrBlank() && accountOnFile != null) {
+                    paymentRequest.setAccountOnFile(accountOnFile)
+                }
+
+                if (liveFormValidating) {
+                    validateAllFields()
+                }
+            } catch (e: ResponseException) {
+                val error = e.apiError
+                if (error.errors != null) {
+                    paymentProductFieldsUIState.postValue(PaymentCardUIState.ApiError(e))
                 } else {
                     paymentProductFieldsUIState.postValue(
                         PaymentCardUIState.Failed(Exception("Unknown API error"))
@@ -222,9 +219,9 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
         if (validateAllFields()) {
             viewModelScope.launch {
                 try {
-                    val preparedPaymentRequest = session.preparePaymentRequest(paymentRequest)
+                    val preparedPaymentRequest = sdk.encryptPaymentRequest(paymentRequest)
                     encryptedPaymentRequestStatus.postValue(Status.Success(preparedPaymentRequest))
-                } catch (e: EncryptDataException) {
+                } catch (e: EncryptionException) {
                     encryptedPaymentRequestStatus.postValue(Status.Failed(e))
                 } catch (e: Exception) {
                     encryptedPaymentRequestStatus.postValue(Status.Failed(e))
@@ -249,7 +246,7 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
      * When opting for saving your card, the payment request needs to be tokenized
      */
     fun saveCardForLater(saveCard: Boolean) {
-        paymentRequest.tokenize = saveCard
+        paymentRequest.setTokenize(saveCard)
     }
 
     /**
@@ -258,19 +255,19 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
      */
     fun updateValueInPaymentRequest(paymentProductField: PaymentProductField, value: String) {
         val paymentProductFieldId = paymentProductField.id
-        val accountOnFile = paymentRequest.accountOnFile
+        val accountOnFile = paymentRequest.getAccountOnFile()
         if (accountOnFile != null) {
             // Only fields that are allowed to be edited &
             // which do not have the unmasked value that was originally in the AOF,
             // should be added to the paymentRequest
             // CardNumber should NEVER be added to the paymentRequest in case of an AOF
-            for (aofAttribute in accountOnFile.attributes) {
+            for (aofAttribute in accountOnFile.getWritableAttributes()) {
                 if (shouldBeAddedToPaymentRequest(paymentProductField, aofAttribute, value)) {
                     paymentRequest.setValue(paymentProductFieldId, value)
                 } else if (aofAttribute.value == paymentProductField.removeMask(value)) {
                     // This else-if is to ensure that when users adjust a field and then
                     // discard changes back to the original AOF value, it is not added to the paymentRequest
-                    paymentRequest.removeValue(paymentProductFieldId)
+                    paymentRequest.getField(paymentProductFieldId).clearValue()
                 }
             }
         } else {
@@ -285,9 +282,9 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
         value: String
     ): Boolean {
         return paymentProductField.id != Constants.CARD_NUMBER &&
-            ((aofAttribute.key == paymentProductField.id && aofAttribute.isEditingAllowed()) ||
-                paymentProductField.id == Constants.SECURITY_NUMBER) &&
-            aofAttribute.value != paymentProductField.removeMask(value)
+                ((aofAttribute.key == paymentProductField.id) ||
+                        paymentProductField.id == Constants.SECURITY_NUMBER) &&
+                aofAttribute.value != paymentProductField.removeMask(value)
     }
 
     fun shouldEnablePayButton() {
@@ -302,13 +299,13 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun validateAllFields(): Boolean {
         val validationErrors = paymentRequest.validate()
-        return if (validationErrors.isEmpty()) {
+        return if (validationErrors.errors.isEmpty()) {
             formValidationResult.postValue(FormValidationResult.Valid)
             true
         } else {
             formValidationResult.postValue(
                 FormValidationResult.InvalidWithValidationErrorMessages(
-                    validationErrors
+                    validationErrors.errors
                 )
             )
             false

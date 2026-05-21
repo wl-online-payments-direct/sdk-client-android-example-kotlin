@@ -1,7 +1,7 @@
 /*
  * Do not remove or alter the notices in this preamble.
  *
- * Copyright © 2025 Worldline and/or its affiliates.
+ * Copyright © 2026 Worldline and/or its affiliates.
  *
  * All rights reserved. License grant and user rights and obligations according to the applicable license agreement.
  *
@@ -24,8 +24,9 @@ import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentUtil
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.model.PreparedPaymentRequest
-import com.onlinepayments.sdk.client.android.model.paymentproduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
+import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
+
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -37,7 +38,7 @@ class PaymentGooglePayFragment : BottomSheetDialogFragment() {
         super.onCreate(savedInstanceState)
         observePaymentProductStatus()
         observeEncryptedPaymentRequestStatus()
-        paymentGooglePayViewModel.setSession(paymentSharedViewModel.session)
+        paymentGooglePayViewModel.setSdk(paymentSharedViewModel.sdk)
         paymentGooglePayViewModel.getGooglePayPaymentProductDetails(paymentSharedViewModel.paymentContext)
     }
 
@@ -79,7 +80,7 @@ class PaymentGooglePayFragment : BottomSheetDialogFragment() {
 
                 is Status.Success -> {
                     val encryptedFieldsData =
-                        (encryptedPaymentRequestStatus.data as PreparedPaymentRequest).encryptedFields
+                        (encryptedPaymentRequestStatus.data as EncryptedRequest).encryptedCustomerInput
                     findNavController().navigate(
                         PaymentGooglePayFragmentDirections.navigateToPaymentResultFragment(
                             encryptedFieldsData
@@ -111,7 +112,7 @@ class PaymentGooglePayFragment : BottomSheetDialogFragment() {
         val amountOfMoney = paymentSharedViewModel.paymentContext.amountOfMoney
         val countryCode = paymentSharedViewModel.paymentContext.countryCode
 
-        if (specificData == null || amountOfMoney?.amount == null || amountOfMoney.currencyCode.isNullOrBlank() || countryCode.isNullOrBlank()) {
+        if (specificData == null || amountOfMoney.amount == null || amountOfMoney.currencyCode.isBlank() || countryCode.isNullOrBlank()) {
             paymentSharedViewModel.globalErrorMessage.value = "Missing required payment data"
             return
         }
@@ -145,7 +146,6 @@ class PaymentGooglePayFragment : BottomSheetDialogFragment() {
                     // Since loadPaymentData may show the UI asking the user to select a payment
                     // method, we use AutoResolveHelper to wait for the user interacting with it.
                     // Once completed, onActivityResult will be called with the result.
-                    @Suppress("DEPRECATION")
                     AutoResolveHelper.resolveTask(
                         googlePayUtil.paymentsClient.loadPaymentData(paymentRequest),
                         requireActivity(),
@@ -203,10 +203,9 @@ class PaymentGooglePayFragment : BottomSheetDialogFragment() {
             // with mobilePaymentMethodSpecificInput.encryptedPaymentData
             val formattedGooglePayToken = JSONObject.quote(unformattedGooglePayToken)
 
-            paymentGooglePayViewModel.paymentRequest.setValue(
-                GOOGLE_PAY_TOKEN_FIELD_ID,
-                formattedGooglePayToken
-            )
+            paymentGooglePayViewModel.paymentRequest.getField(GOOGLE_PAY_TOKEN_FIELD_ID)
+                .setValue(formattedGooglePayToken)
+
             paymentGooglePayViewModel.encryptGooglePayPayment()
         } catch (exception: JSONException) {
             paymentSharedViewModel.globalErrorMessage.value =

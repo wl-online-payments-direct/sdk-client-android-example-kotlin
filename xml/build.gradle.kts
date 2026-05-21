@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.onlinepayments.client.kotlin.exampleapp.xml"
-        minSdk = 21
+        minSdk = 23
         compileSdk = 35
         targetSdk = 35
         versionCode = 1
@@ -25,6 +25,21 @@ android {
 
     buildFeatures {
         viewBinding = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/INDEX.LIST",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/io.netty.versions.properties",
+                "META-INF/*.kotlin_module"
+            )
+        }
     }
 
     buildTypes {
