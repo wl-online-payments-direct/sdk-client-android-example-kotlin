@@ -34,6 +34,8 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
 
     private var isAccountOnFileDataLoaded = false
 
+    private var accountOnFile: AccountOnFile? = null
+
     /**
      * When the payment product fields properties change.
      * Update the card fields with the new properties values.
@@ -45,6 +47,8 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         accountOnFile: AccountOnFile?,
         context: Context
     ) {
+        this.accountOnFile = accountOnFile
+
         paymentProductFields.forEach { paymentProductField ->
             var validationRuleLength: ValidationRuleLength? = null
 
@@ -249,10 +253,10 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun cardFieldsEnabled(enabled: Boolean) {
         cardFields.apply {
-            cardNumberField.enabled = enabled
-            expiryDateField.enabled = enabled
-            securityNumberField.enabled = enabled
-            cardHolderField.enabled = enabled
+            cardNumberField.enabled = enabled && isFieldWritable(cardNumberField.id)
+            expiryDateField.enabled = enabled && isFieldWritable(expiryDateField.id)
+            securityNumberField.enabled = enabled && isFieldWritable(securityNumberField.id)
+            cardHolderField.enabled = enabled && isFieldWritable(cardHolderField.id)
         }
     }
 
@@ -262,25 +266,23 @@ class CardScreenViewModel(application: Application) : AndroidViewModel(applicati
         textFieldState: TextFieldState
     ) {
         cardFields.rememberCardField.visible.value = false
-        accountOnFile.getWritableAttributes().firstOrNull { it.key == paymentProductFieldId }
-            ?.let { attribute ->
-                textFieldState.text = if (paymentProductFieldId == cardFields.cardNumberField.id) {
-                    accountOnFile.label?.let { char ->
-                        cardFields.cardNumberField.mask =
-                            char.replace(
-                                "9",
-                                "*"
-                            )
-                    }
-                    accountOnFile.label ?: ""
-                } else {
-                    attribute.value
-                }
 
-                // CARD_NUMBER field should always be disabled for AccountOnFile) {
-                if (attribute.key == CARD_NUMBER) {
-                    textFieldState.enabled = false
-                }
+        textFieldState.text = if (paymentProductFieldId == CARD_NUMBER) {
+            accountOnFile.label?.let { label ->
+                cardFields.cardNumberField.mask = label.replace("9", "*")
             }
+            accountOnFile.label ?: ""
+        } else {
+            accountOnFile.getValue(paymentProductFieldId) ?: ""
+        }
+
+        textFieldState.enabled = isFieldWritable(paymentProductFieldId)
+    }
+
+    private fun isFieldWritable(paymentProductFieldId: String): Boolean {
+        val accountOnFile = accountOnFile ?: return true
+
+        // CARD_NUMBER field should always be disabled for AccountOnFile
+        return paymentProductFieldId != CARD_NUMBER && accountOnFile.isWritable(paymentProductFieldId)
     }
 }

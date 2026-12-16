@@ -22,7 +22,6 @@ import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentCardUISta
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
 import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
 import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
-import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFileAttribute
 import com.onlinepayments.sdk.client.android.domain.exceptions.EncryptionException
 import com.onlinepayments.sdk.client.android.domain.exceptions.ResponseException
 import com.onlinepayments.sdk.client.android.domain.iin.IinDetailStatus
@@ -257,36 +256,27 @@ class PaymentCardViewModel(application: Application) : AndroidViewModel(applicat
      */
     fun updateValueInPaymentRequest(paymentProductField: PaymentProductField, value: String) {
         val paymentProductFieldId = paymentProductField.id
+        val unmaskedValue = paymentProductField.removeMask(value) ?: ""
         val accountOnFile = paymentRequest.getAccountOnFile()
-        if (accountOnFile != null) {
-            // Only fields that are allowed to be edited &
-            // which do not have the unmasked value that was originally in the AOF,
-            // should be added to the paymentRequest
-            // CardNumber should NEVER be added to the paymentRequest in case of an AOF
-            for (aofAttribute in accountOnFile.getWritableAttributes()) {
-                if (shouldBeAddedToPaymentRequest(paymentProductField, aofAttribute, value)) {
-                    paymentRequest.setValue(paymentProductFieldId, value)
-                } else if (aofAttribute.value == paymentProductField.removeMask(value)) {
-                    // This else-if is to ensure that when users adjust a field and then
-                    // discard changes back to the original AOF value, it is not added to the paymentRequest
-                    paymentRequest.getField(paymentProductFieldId).clearValue()
-                }
-            }
+
+        if (accountOnFile == null) {
+            paymentRequest.setValue(paymentProductFieldId, unmaskedValue)
+            return
+        }
+
+        // CardNumber should NEVER be added to the paymentRequest in case of an AOF,
+        // and fields that the AOF does not allow to be edited are skipped.
+        if (paymentProductFieldId == Constants.CARD_NUMBER || !accountOnFile.isWritable(paymentProductFieldId)) {
+            return
+        }
+
+        // A value that is equal to the value stored in the AOF is not added to the paymentRequest,
+        // also when users adjust a field and then discard changes back to the original AOF value.
+        if (unmaskedValue == accountOnFile.getValue(paymentProductFieldId).orEmpty()) {
+            paymentRequest.getField(paymentProductFieldId).clearValue()
         } else {
-            val unmaskedValue = paymentProductField.removeMask(value) ?: ""
             paymentRequest.setValue(paymentProductFieldId, unmaskedValue)
         }
-    }
-
-    private fun shouldBeAddedToPaymentRequest(
-        paymentProductField: PaymentProductField,
-        aofAttribute: AccountOnFileAttribute,
-        value: String
-    ): Boolean {
-        return paymentProductField.id != Constants.CARD_NUMBER &&
-                ((aofAttribute.key == paymentProductField.id) ||
-                        paymentProductField.id == Constants.SECURITY_NUMBER) &&
-                aofAttribute.value != paymentProductField.removeMask(value)
     }
 
     fun shouldEnablePayButton() {

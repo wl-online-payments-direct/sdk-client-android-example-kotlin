@@ -41,7 +41,6 @@ import com.onlinepayments.client.kotlin.exampleapp.xml.databinding.FragmentPayme
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.deepForEach
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.hideKeyboard
 import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFile
-import com.onlinepayments.sdk.client.android.domain.accountOnFile.AccountOnFileAttribute
 import com.onlinepayments.sdk.client.android.domain.iin.IinDetailStatus
 import com.onlinepayments.sdk.client.android.domain.paymentProduct.productField.PaymentProductField
 import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
@@ -57,6 +56,8 @@ class PaymentCardFragment : Fragment() {
     private val implementedPaymentProductFields = mutableMapOf<String, PaymentCardField>()
 
     private var accountOnFilePaymentProductId: Int? = null
+
+    private var accountOnFile: AccountOnFile? = null
 
     // Use this listener for all card fields to receive updates when a text field changes.
     // It is not necessary to create a separate listener for each field.
@@ -190,6 +191,7 @@ class PaymentCardFragment : Fragment() {
                     updateCardFields(paymentCardUiState.paymentFields)
 
                     paymentCardUiState.accountOnFile?.let { accountOnFile ->
+                        this.accountOnFile = accountOnFile
                         updateCardFieldByAccountOnFilePaymentProduct(accountOnFile)
                         binding.cbPaymentCardSaveCard.visibility = View.GONE
                     }
@@ -248,6 +250,7 @@ class PaymentCardFragment : Fragment() {
                     paymentSharedViewModel.globalErrorMessage.value =
                         encryptedPaymentRequestStatus.apiError.message
                     binding.clPaymentCardInputForm.deepForEach { isEnabled = true }
+                    accountOnFile?.let { disableReadOnlyFields(it) }
                     binding.btnPaymentCardPayProduct.hideLoadingIndicator()
                 }
 
@@ -270,6 +273,7 @@ class PaymentCardFragment : Fragment() {
                     paymentSharedViewModel.globalErrorMessage.value =
                         encryptedPaymentRequestStatus.throwable.message
                     binding.clPaymentCardInputForm.deepForEach { isEnabled = true }
+                    accountOnFile?.let { disableReadOnlyFields(it) }
                     binding.btnPaymentCardPayProduct.hideLoadingIndicator()
                 }
 
@@ -329,49 +333,35 @@ class PaymentCardFragment : Fragment() {
     }
 
     private fun updateCardFieldByAccountOnFilePaymentProduct(accountOnFile: AccountOnFile) {
-        implementedPaymentProductFields.forEach { implementedPaymentProductField ->
-            accountOnFile.getWritableAttributes()
-                .firstOrNull { it.key == implementedPaymentProductField.key }
-                ?.let { attribute ->
-                    if (attribute.key == CARD_NUMBER) {
-                        // CARD_NUMBER field should always be disabled for AccountOnFile
-                        implementedPaymentProductField.value.removePaymentCardMaskTextWatcher()
-                        implementedPaymentProductField.value.deepForEach { isEnabled = false }
-                    }
+        implementedPaymentProductFields.forEach { (paymentProductFieldId, paymentCardField) ->
+            val value = accountOnFile.getValue(paymentProductFieldId)
 
-                    setPaymentProductFieldValue(
-                        implementedPaymentProductField,
-                        accountOnFile,
-                        attribute
-                    )
+            when (paymentProductFieldId) {
+                CARD_NUMBER -> {
+                    paymentCardField.removePaymentCardMaskTextWatcher()
+                    paymentCardField.setPaymentProductFieldValue(accountOnFile.label ?: "")
                 }
+
+                EXPIRY_DATE -> {
+                    if (value != null && value.length > 2) {
+                        paymentCardField.setPaymentProductFieldValue(value.replaceRange(2, 2, "/"))
+                    }
+                }
+
+                else -> {
+                    value?.let { paymentCardField.setPaymentProductFieldValue(it) }
+                }
+            }
         }
+
+        disableReadOnlyFields(accountOnFile)
     }
 
-    private fun setPaymentProductFieldValue(
-        paymentProductField: Map.Entry<String, PaymentCardField>,
-        accountOnFile: AccountOnFile,
-        attribute: AccountOnFileAttribute
-    ) {
-        when (attribute.key) {
-            CARD_NUMBER -> {
-                val formattedValue = accountOnFile.label ?: ""
-
-                paymentProductField.value.setPaymentProductFieldValue(
-                    formattedValue
-                )
-            }
-
-            EXPIRY_DATE -> {
-                paymentProductField.value.setPaymentProductFieldValue(
-                    attribute.value.replaceRange(2, 2, "/")
-                )
-            }
-
-            else -> {
-                paymentProductField.value.setPaymentProductFieldValue(
-                    attribute.value
-                )
+    private fun disableReadOnlyFields(accountOnFile: AccountOnFile) {
+        implementedPaymentProductFields.forEach { (paymentProductFieldId, paymentCardField) ->
+            // CARD_NUMBER field should always be disabled for AccountOnFile
+            if (paymentProductFieldId == CARD_NUMBER || !accountOnFile.isWritable(paymentProductFieldId)) {
+                paymentCardField.deepForEach { isEnabled = false }
             }
         }
     }

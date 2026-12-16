@@ -74,6 +74,7 @@ fun OutlinedTextFieldWithError(
             onValueChange = {
                 if (it.annotatedString.text.isTabEvent()) return@OutlinedTextField
                 if (it.annotatedString.text.isValidInput(keyboardOptions.keyboardType)) {
+                    textFieldValueState = it
                     if (value != it.text) {
                         onValueChange(it.text)
                     }
