@@ -29,7 +29,6 @@ import androidx.compose.material.SnackbarHost
 import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +45,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.R
+import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentViewModel
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
 import com.onlinepayments.client.kotlin.exampleapp.compose.card.CardScreen
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.BottomSheetContent
@@ -54,6 +54,7 @@ import com.onlinepayments.client.kotlin.exampleapp.compose.components.Header
 import com.onlinepayments.client.kotlin.exampleapp.compose.configuration.ConfigurationScreen
 import com.onlinepayments.client.kotlin.exampleapp.compose.configuration.ConfigurationViewModel
 import com.onlinepayments.client.kotlin.exampleapp.compose.theme.OnlinePaymentsTheme
+import com.onlinepayments.sdk.client.android.facade.googlePay.GooglePayComponent
 import kotlinx.coroutines.launch
 
 @OptIn(
@@ -62,16 +63,15 @@ import kotlinx.coroutines.launch
     ExperimentalComposeUiApi::class
 )
 @Composable
-fun ComposeApp(paymentSharedViewModel: PaymentSharedViewModel, launchGooglePay: () -> Unit) {
+fun ComposeApp(
+    paymentSharedViewModel: PaymentSharedViewModel,
+    googlePayViewModel: GooglePayPaymentViewModel,
+    getGooglePay: () -> GooglePayComponent
+) {
     val navController = rememberNavController()
     val coroutineScope = rememberCoroutineScope()
 
     val configurationViewModel: ConfigurationViewModel = viewModel()
-
-    val encryptedFieldsData = paymentSharedViewModel.googlePayData.observeAsState("")
-    if (encryptedFieldsData.value.isNotBlank()) {
-        navController.navigate("${PaymentScreen.RESULT.route}/${encryptedFieldsData.value}")
-    }
 
     val focusManager = LocalFocusManager.current
     val bottomSheetState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden)
@@ -109,7 +109,8 @@ fun ComposeApp(paymentSharedViewModel: PaymentSharedViewModel, launchGooglePay: 
                                 bottomSheetState.show()
                             }
                         },
-                        launchGooglePay = { launchGooglePay() }
+                        googlePayViewModel = googlePayViewModel,
+                        getGooglePay = getGooglePay
                     )
                 }
             }
@@ -126,7 +127,8 @@ private fun AnimatedNavigation(
     paymentSharedViewModel: PaymentSharedViewModel,
     configurationViewModel: ConfigurationViewModel,
     showBottomSheet: (BottomSheetContent) -> Unit,
-    launchGooglePay: () -> Unit
+    googlePayViewModel: GooglePayPaymentViewModel,
+    getGooglePay: () -> GooglePayComponent
 ) {
     NavHost(
         navController = navController,
@@ -160,8 +162,15 @@ private fun AnimatedNavigation(
             ProductScreen(
                 navController = navController,
                 paymentSharedViewModel = paymentSharedViewModel,
-                showBottomSheet = { showBottomSheet(it) },
-                launchGooglePay = { launchGooglePay() })
+                showBottomSheet = { showBottomSheet(it) })
+        }
+        composable(GOOGLE_PAY_ROUTE) {
+            GooglePayScreen(
+                navController = navController,
+                paymentSharedViewModel = paymentSharedViewModel,
+                googlePayViewModel = googlePayViewModel,
+                googlePay = getGooglePay()
+            )
         }
         composable(
             PaymentScreen.CARD.route,

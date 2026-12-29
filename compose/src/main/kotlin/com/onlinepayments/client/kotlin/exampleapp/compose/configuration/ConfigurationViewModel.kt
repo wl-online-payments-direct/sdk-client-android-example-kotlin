@@ -24,13 +24,12 @@ import androidx.lifecycle.ViewModel
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.onlinepayments.client.kotlin.exampleapp.common.R
+import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.SessionConfiguration
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.BottomSheetContent
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.CheckBoxField
 import com.onlinepayments.client.kotlin.exampleapp.compose.components.IsValid
 import com.onlinepayments.client.kotlin.exampleapp.compose.extensions.concatenate
-import java.util.Currency
-import java.util.Locale
 
 class ConfigurationViewModel : ViewModel() {
 
@@ -108,6 +107,7 @@ data class ConfigurationUiState(
     ),
     val paymentDetailsFields: List<ConfigurationTextFieldState> = listOf(
         ConfigurationTextFieldState(
+            text = Constants.DEFAULT_AMOUNT,
             label = R.string.payment_configuration_amount_hint,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -116,7 +116,7 @@ data class ConfigurationUiState(
             bottomSheetContent = BottomSheetContent(R.string.payment_configuration_amount_helper_text)
         ),
         ConfigurationTextFieldState(
-            text = Locale.getDefault().country,
+            text = Constants.DEFAULT_COUNTRY_CODE,
             label = R.string.payment_configuration_country_code_hint,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -125,7 +125,7 @@ data class ConfigurationUiState(
             bottomSheetContent = BottomSheetContent(R.string.payment_configuration_country_code_helper_text),
         ),
         ConfigurationTextFieldState(
-            text = Currency.getInstance(Locale.getDefault()).currencyCode,
+            text = Constants.DEFAULT_CURRENCY_CODE,
             label = R.string.payment_configuration_currency_code_hint,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,

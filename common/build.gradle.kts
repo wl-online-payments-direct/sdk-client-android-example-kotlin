@@ -66,10 +66,6 @@ dependencies {
     val materialVersion = rootProject.extra["material_version"]
     implementation("com.google.android.material:material:$materialVersion")
 
-    // Google pay
-    val googlePayVersion = rootProject.extra["googlePay_version"]
-    implementation("com.google.android.gms:play-services-wallet:$googlePayVersion")
-
     // OnlinePayments SDK
     val onlinePaymentsSDKVersion = rootProject.extra["onlinePaymentsSDK_version"]
     implementation("com.worldline-solutions:sdk-client-android:$onlinePaymentsSDKVersion")

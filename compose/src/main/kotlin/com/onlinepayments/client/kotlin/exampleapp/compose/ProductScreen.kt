@@ -52,8 +52,7 @@ import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentP
 fun ProductScreen(
     navController: NavHostController,
     paymentSharedViewModel: PaymentSharedViewModel,
-    showBottomSheet: (BottomSheetContent) -> Unit,
-    launchGooglePay: () -> Unit
+    showBottomSheet: (BottomSheetContent) -> Unit
 ) {
 
     val paymentProductStatus by paymentSharedViewModel.paymentProductsStatus.observeAsState(Status.None)
@@ -66,7 +65,7 @@ fun ProductScreen(
             paymentSharedViewModel.selectedPaymentProduct = selectedPaymentProduct
             navigateToScreen(navController, context, selectedPaymentProduct, showBottomSheet = {
                 showBottomSheet(it)
-            }, launchGooglePay = { launchGooglePay() })
+            })
         })
 }
 
@@ -210,8 +209,7 @@ private fun navigateToScreen(
     navController: NavHostController,
     context: Context,
     selectedPaymentProduct: Any,
-    showBottomSheet: (BottomSheetContent) -> Unit,
-    launchGooglePay: () -> Unit
+    showBottomSheet: (BottomSheetContent) -> Unit
 ) {
     when (selectedPaymentProduct) {
 
@@ -229,7 +227,7 @@ private fun navigateToScreen(
                 }
 
                 selectedPaymentProduct.id?.equals(Constants.GOOGLE_PAY_PRODUCT_ID) == true -> {
-                    launchGooglePay()
+                    navController.navigate(GOOGLE_PAY_ROUTE)
                 }
 
                 else -> {

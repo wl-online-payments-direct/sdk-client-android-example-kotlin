@@ -48,15 +48,16 @@
             app:popEnterAnim="@anim/slide_in_left" />
     </fragment>
 
-    <dialog
+    <fragment
         android:id="@+id/payment_google_pay_fragment"
-        android:name="com.onlinepayments.client.kotlin.exampleapp.xml.fragments.PaymentGooglePayFragment">
+        android:name="com.onlinepayments.client.kotlin.exampleapp.xml.fragments.PaymentGooglePayFragment"
+        tools:layout="@layout/fragment_payment_google_pay">
         <action
             android:id="@+id/navigate_to_payment_result_fragment"
             app:destination="@+id/payment_result_fragment"
             app:enterAnim="@anim/slide_in_right"
             app:popEnterAnim="@anim/slide_in_left" />
-    </dialog>
+    </fragment>
 
     <fragment
         android:id="@+id/payment_result_fragment"

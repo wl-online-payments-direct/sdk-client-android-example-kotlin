@@ -95,10 +95,6 @@ dependencies {
     implementation("com.squareup.picasso:picasso:2.8")
     implementation(files("libs/stepindicator-release.aar"))
 
-    // Google Pay
-    val googlePayVersion = rootProject.extra["googlePay_version"]
-    implementation("com.google.android.gms:play-services-wallet:$googlePayVersion")
-
     // OnlinePayments SDK
     val onlinePaymentsSDKVersion = rootProject.extra["onlinePaymentsSDK_version"]
     implementation("com.worldline-solutions:sdk-client-android:$onlinePaymentsSDKVersion")

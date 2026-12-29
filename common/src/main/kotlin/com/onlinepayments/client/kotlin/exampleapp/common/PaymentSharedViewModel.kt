@@ -24,6 +24,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayConfiguration
+import com.onlinepayments.client.kotlin.exampleapp.common.utils.Constants
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
 import com.onlinepayments.sdk.client.android.domain.PaymentContext
@@ -184,9 +185,9 @@ class PaymentSharedViewModel(application: Application) : AndroidViewModel(applic
                 CUSTOMER_ID_KEY.name to (preferences[CUSTOMER_ID_KEY] ?: ""),
                 CLIENT_API_URL_KEY.name to (preferences[CLIENT_API_URL_KEY] ?: ""),
                 ASSET_URL_KEY.name to (preferences[ASSET_URL_KEY] ?: ""),
-                AMOUNT_KEY.name to (preferences[AMOUNT_KEY] ?: ""),
-                COUNTRY_CODE_KEY.name to (preferences[COUNTRY_CODE_KEY] ?: ""),
-                CURRENCY_CODE_KEY.name to (preferences[CURRENCY_CODE_KEY] ?: "")
+                AMOUNT_KEY.name to (preferences[AMOUNT_KEY] ?: Constants.DEFAULT_AMOUNT),
+                COUNTRY_CODE_KEY.name to (preferences[COUNTRY_CODE_KEY] ?: Constants.DEFAULT_COUNTRY_CODE),
+                CURRENCY_CODE_KEY.name to (preferences[CURRENCY_CODE_KEY] ?: Constants.DEFAULT_CURRENCY_CODE)
             )
         }
     }

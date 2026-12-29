@@ -124,6 +124,10 @@
     <string name="payment_result_copy_encrypted_fields_data_to_clipboard" translatable="false">Copy to clipboard</string>
     <string name="payment_result_return_to_start" translatable="false">Return to start</string>
 
+    <!-- Google Pay -->
+    <string name="google_pay_amount_to_pay" translatable="false">Amount to pay: %1$s</string>
+    <string name="google_pay_not_available" translatable="false">Google Pay is not available.</string>
+
     <!-- Validation Error Messages -->
     <string name="validationErrors_allowedInContext_label">The card you entered is not supported. Please enter another card or try another payment method.</string>
     <string name="validationErrors_cardholderName_label">Please provide the name as exactly written on your card</string>

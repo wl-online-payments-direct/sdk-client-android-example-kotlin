@@ -41,6 +41,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.onlinepayments.client.kotlin.exampleapp.common.R
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.PaymentScreen
+import com.onlinepayments.client.kotlin.exampleapp.compose.GOOGLE_PAY_ROUTE
 import com.onlinepayments.client.kotlin.exampleapp.common.utils.StringProvider
 import com.onlinepayments.client.kotlin.exampleapp.compose.theme.Green
 
@@ -118,6 +119,7 @@ private fun shouldShowBackButton(route: String?): Boolean {
         PaymentScreen.CONFIGURATION.route -> false
         PaymentScreen.PRODUCT.route -> true
         PaymentScreen.CARD.route -> true
+        GOOGLE_PAY_ROUTE -> true
         PaymentScreen.RESULT.route -> false
         else -> false
     }

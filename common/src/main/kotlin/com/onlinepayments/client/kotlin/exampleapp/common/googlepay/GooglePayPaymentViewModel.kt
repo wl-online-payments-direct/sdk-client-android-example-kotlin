@@ -34,6 +34,9 @@ class GooglePayPaymentViewModel(application: Application) : AndroidViewModel(app
     val encryptedPaymentRequestStatus = MutableLiveData<Status>()
     lateinit var paymentRequest: PaymentRequest
 
+    // With onPaymentAuthorized the token arrives there, not in onPaymentSuccess. Kept here to survive a rotation.
+    var authorizedToken: String? = null
+
     fun setSdk(sdk: OnlinePaymentsSdk) {
         this.sdk = sdk
     }

@@ -12,219 +12,214 @@
 
 package com.onlinepayments.client.kotlin.exampleapp.compose
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.wallet.AutoResolveHelper
-import com.google.android.gms.wallet.PaymentData
 import com.onlinepayments.client.kotlin.exampleapp.common.PaymentSharedViewModel
-import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentUtil
+import com.onlinepayments.client.kotlin.exampleapp.common.R
 import com.onlinepayments.client.kotlin.exampleapp.common.googlepay.GooglePayPaymentViewModel
-import com.onlinepayments.client.kotlin.exampleapp.common.utils.Status
-import com.onlinepayments.sdk.client.android.domain.paymentProduct.BasicPaymentProduct
-import com.onlinepayments.sdk.client.android.domain.paymentRequest.EncryptedRequest
-import org.json.JSONException
-import org.json.JSONObject
+import com.onlinepayments.sdk.client.android.domain.exceptions.GooglePayException
+import com.onlinepayments.sdk.client.android.domain.exceptions.SdkException
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayAddressFormat
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayAuthorizationResult
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayBillingAddressConfig
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayButtonOptions
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayButtonSize
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayButtonTheme
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayButtonType
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayConfig
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayDisplayItem
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayDisplayItemType
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayPaymentDataUpdate
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayPaymentResult
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayShippingConfig
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayShippingOption
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePaySheetError
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePaySheetErrorReason
+import com.onlinepayments.sdk.client.android.domain.googlePay.GooglePayTotalStatus
+import com.onlinepayments.sdk.client.android.facade.OnlinePaymentsSdk
+import com.onlinepayments.sdk.client.android.facade.googlePay.GooglePayComponent
+import com.onlinepayments.sdk.client.android.facade.listeners.GooglePayEventListener
+import com.onlinepayments.sdk.client.android.facade.listeners.GooglePayPaymentSheetCallbacks
 
+/**
+ * The Google Pay component belongs to the Activity: it is created once for each SDK session, when the Google Pay
+ * screen is shown, and the screen only calls mount.
+ */
 class MainActivity : ComponentActivity() {
 
     private val paymentGooglePayViewModel: GooglePayPaymentViewModel by viewModels()
     private val paymentSharedViewModel: PaymentSharedViewModel by viewModels()
 
+    private var googlePay: GooglePayComponent? = null
+    private var googlePaySdk: OnlinePaymentsSdk? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        observePaymentProductStatus()
-        observeEncryptedPaymentRequestStatus()
         setContent {
-            ComposeApp(paymentSharedViewModel, launchGooglePay = {
-                launchGooglePay()
-            })
+            ComposeApp(
+                paymentSharedViewModel,
+                paymentGooglePayViewModel,
+                getGooglePay = { getGooglePay() }
+            )
         }
     }
 
-    private fun observePaymentProductStatus() {
-        paymentGooglePayViewModel.paymentProductStatus.observe(this) { paymentProductStatus ->
-            when (paymentProductStatus) {
-                is Status.ApiError -> {
-                    paymentSharedViewModel.globalErrorMessage.value =
-                        paymentProductStatus.apiError.message
-                }
+    private fun getGooglePay(): GooglePayComponent {
+        val sdk = paymentSharedViewModel.sdk
 
-                is Status.Success -> {
-                    requestGooglePayPayment(paymentProductStatus.data as BasicPaymentProduct)
-                }
+        googlePay?.takeIf { googlePaySdk === sdk }?.let { return it }
 
-                is Status.Failed -> {
-                    paymentSharedViewModel.globalErrorMessage.value =
-                        paymentProductStatus.throwable.message
-                }
-
-                is Status.Loading -> {
-                    // No loadingState needed for this fragment
-                }
-
-                is Status.None -> {
-                    // Init status; nothing to do here
-                }
-            }
-        }
-    }
-
-    private fun observeEncryptedPaymentRequestStatus() {
-        paymentGooglePayViewModel.encryptedPaymentRequestStatus.observe(this) { encryptedPaymentRequestStatus ->
-            when (encryptedPaymentRequestStatus) {
-                is Status.ApiError -> {
-                    paymentSharedViewModel.globalErrorMessage.value =
-                        encryptedPaymentRequestStatus.apiError.message
-                }
-
-                is Status.Success -> {
-                    val encryptedFieldsData =
-                        (encryptedPaymentRequestStatus.data as EncryptedRequest).encryptedCustomerInput
-                    paymentSharedViewModel.googlePayData.value = encryptedFieldsData
-                }
-
-                is Status.Failed -> {
-                    paymentSharedViewModel.globalErrorMessage.value =
-                        encryptedPaymentRequestStatus.throwable.message
-                }
-
-                is Status.Loading -> {
-                    // No loadingState needed for this fragment; Google pay has its own loading indicator
-                }
-
-                is Status.None -> {
-                    // Init status; nothing to do here
-                }
-            }
-        }
-    }
-
-    /**
-     * Configure and show Google Pay sheet.
-     */
-    private fun requestGooglePayPayment(basicPaymentProduct: BasicPaymentProduct) {
-        val specificData = basicPaymentProduct.paymentProduct320SpecificData
-        val amountOfMoney = paymentSharedViewModel.paymentContext.amountOfMoney
-        val countryCode = paymentSharedViewModel.paymentContext.countryCode
-
-        if (specificData == null || amountOfMoney.amount == null || amountOfMoney.currencyCode.isBlank() || countryCode.isNullOrBlank()) {
-            paymentSharedViewModel.globalErrorMessage.value = "Missing required payment data"
-            return
-        }
-
-        val googlePayUtil = GooglePayPaymentUtil(
+        return sdk.googlePay(
             this,
+            createGooglePayConfig(),
+            createGooglePayEventListener(),
+            createPaymentSheetCallbacks()
+        ).also { component ->
+            googlePay = component
+            googlePaySdk = sdk
+        }
+    }
+
+    private fun createGooglePayConfig(): GooglePayConfig {
+        val config = GooglePayConfig(
             paymentSharedViewModel.googlePayConfiguration.merchantId,
-            paymentSharedViewModel.googlePayConfiguration.merchantName,
-            specificData
+            paymentSharedViewModel.googlePayConfiguration.merchantName
         )
 
-        val paymentRequest =
-            googlePayUtil.getPaymentDataRequest(amountOfMoney, countryCode) ?: run {
-                paymentSharedViewModel.globalErrorMessage.value =
-                    "Google Pay can't fetch payment data request"
-                return
+        val amount = paymentSharedViewModel.paymentContext.amountOfMoney.amount ?: 0L
+
+        config.button = GooglePayButtonOptions(
+            type = GooglePayButtonType.BUY,
+            theme = GooglePayButtonTheme.DARK,
+            cornerRadius = 24,
+            size = GooglePayButtonSize.MATCH_PARENT
+        )
+        config.emailRequired = true
+        config.billingAddress = GooglePayBillingAddressConfig(format = GooglePayAddressFormat.FULL, phoneNumberRequired = true)
+        config.shipping = GooglePayShippingConfig(
+            phoneNumberRequired = true,
+            options = EUROPE_SHIPPING_OPTIONS,
+            defaultSelectedOptionId = STANDARD_SHIPPING_ID
+        )
+        config.displayItems = listOf(GooglePayDisplayItem("Subtotal", GooglePayDisplayItemType.SUBTOTAL, amount))
+        config.totalLabel = "Total"
+        config.totalStatus = GooglePayTotalStatus.ESTIMATED
+
+        return config
+    }
+
+    private fun createGooglePayEventListener(): GooglePayEventListener {
+        return object : GooglePayEventListener {
+            override fun onPaymentSuccess(result: GooglePayPaymentResult) {
+                // With onPaymentAuthorized the token arrives there, not in onPaymentSuccess.
+                val token = result.encryptedPaymentData ?: paymentGooglePayViewModel.authorizedToken
+
+                if (token == null) {
+                    paymentSharedViewModel.globalErrorMessage.value = "Google Pay error: no payment token"
+                    return
+                }
+
+                handleGooglePaySuccess(token)
             }
 
-        val isReadyToPayRequest =
-            googlePayUtil.getIsReadyToPayRequest(amountOfMoney, countryCode) ?: run {
-                paymentSharedViewModel.globalErrorMessage.value =
-                    "Google Pay can't fetch payment data request"
-                return
+            override fun onPaymentCancel() {
+                // The customer closed the payment sheet; the Google Pay button stays available.
             }
 
-        val isReadyToPayTask = googlePayUtil.paymentsClient.isReadyToPay(isReadyToPayRequest)
-        isReadyToPayTask.addOnCompleteListener { completedTask ->
-            try {
-                val isAvailable = completedTask.getResult(ApiException::class.java)
-                if (isAvailable) {
-                    // Since loadPaymentData may show the UI asking the user to select a payment
-                    // method, we use AutoResolveHelper to wait for the user interacting with it.
-                    // Once completed, onActivityResult will be called with the result.
-                    @Suppress("DEPRECATION")
-                    AutoResolveHelper.resolveTask(
-                        googlePayUtil.paymentsClient.loadPaymentData(paymentRequest),
-                        this,
-                        GOOGLE_PAY_REQUEST_CODE
+            override fun onPaymentError(exception: SdkException) {
+                // Google Pay is not available for this customer on this device, or not set up for the merchant.
+                val isNotAvailable = (exception as? GooglePayException)?.reason == GooglePayException.REASON_NOT_AVAILABLE
+                paymentSharedViewModel.globalErrorMessage.value =
+                    if (isNotAvailable) getString(R.string.google_pay_not_available) else "Google Pay error: ${exception.message}"
+            }
+        }
+    }
+
+    private fun createPaymentSheetCallbacks(): GooglePayPaymentSheetCallbacks {
+        val amount = paymentSharedViewModel.paymentContext.amountOfMoney.amount ?: 0L
+
+        return GooglePayPaymentSheetCallbacks(
+            onPaymentAuthorized = { payment, completion ->
+                // Keep the token for onPaymentSuccess; a real shop would authorize the payment here.
+                paymentGooglePayViewModel.authorizedToken = payment.encryptedPaymentData
+                completion.complete(GooglePayAuthorizationResult.success())
+            },
+            onPaymentDataChanged = { change, completion ->
+                val country = change.shippingAddress?.countryCode.orEmpty()
+
+                val (options, costs) = when (country) {
+                    in EUROPE_COUNTRY_CODES -> EUROPE_SHIPPING_OPTIONS to EUROPE_SHIPPING_COSTS
+                    "US" -> US_SHIPPING_OPTIONS to US_SHIPPING_COSTS
+                    else -> null to null
+                }
+
+                if (options == null || costs == null) {
+                    completion.complete(
+                        GooglePayPaymentDataUpdate(
+                            error = GooglePaySheetError(
+                                GooglePaySheetErrorReason.SHIPPING_ADDRESS_UNSERVICEABLE,
+                                "We do not ship to $country."
+                            )
+                        )
+                    )
+                } else {
+                    val selectedOptionId = change.shippingOptionId?.takeIf { id -> options.any { it.id == id } }
+                        ?: options.first().id
+                    val shippingCost = costs.getValue(selectedOptionId)
+
+                    completion.complete(
+                        GooglePayPaymentDataUpdate(
+                            total = amount + shippingCost,
+                            totalStatus = GooglePayTotalStatus.FINAL,
+                            displayItems = listOf(
+                                GooglePayDisplayItem("Subtotal", GooglePayDisplayItemType.SUBTOTAL, amount),
+                                GooglePayDisplayItem("Shipping", GooglePayDisplayItemType.SHIPPING_OPTION, shippingCost)
+                            ),
+                            shippingOptions = options
+                        )
                     )
                 }
-            } catch (_: ApiException) {
-                paymentSharedViewModel.globalErrorMessage.value = "Google pay is not available"
             }
-        }
-    }
-
-    /**
-     * Listener for when Google Pay sheet is finished
-     */
-    @Deprecated("@see parent")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-
-        when (requestCode) {
-            GOOGLE_PAY_REQUEST_CODE -> {
-                when (resultCode) {
-                    RESULT_OK ->
-                        data?.let { intent ->
-                            PaymentData.getFromIntent(intent)?.let(::handleGooglePaySuccess)
-                        }
-
-                    RESULT_CANCELED -> {
-                        // No need to do anything
-                    }
-
-                    AutoResolveHelper.RESULT_ERROR -> {
-                        AutoResolveHelper.getStatusFromIntent(data)?.let { status ->
-                            paymentSharedViewModel.globalErrorMessage.value =
-                                "Google pay loadPaymentData failed with error code: ${status.statusCode}"
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * After the user has successfully completed the Google Pay steps fetch token data and prepare a payment
-     */
-    private fun handleGooglePaySuccess(paymentData: PaymentData) {
-        val paymentDataJSONString = paymentData.toJson()
-
-        try {
-            // Token will be null if PaymentDataRequest was not constructed using fromJson(String).
-            val unformattedGooglePayToken = JSONObject(paymentDataJSONString)
-                .getJSONObject("paymentMethodData")
-                .getJSONObject("tokenizationData").getString("token")
-
-            // Token needs to be formatted when using it to create a payment
-            // with mobilePaymentMethodSpecificInput.encryptedPaymentData
-            val formattedGooglePayToken = JSONObject.quote(unformattedGooglePayToken)
-
-            paymentGooglePayViewModel.paymentRequest.setValue(
-                GOOGLE_PAY_TOKEN_FIELD_ID,
-                formattedGooglePayToken
-            )
-            paymentGooglePayViewModel.encryptGooglePayPayment()
-        } catch (exception: JSONException) {
-            paymentSharedViewModel.globalErrorMessage.value =
-                "Google pay token error ${exception.message}"
-        }
-    }
-
-    private fun launchGooglePay() {
-        paymentGooglePayViewModel.setSdk(paymentSharedViewModel.sdk)
-        paymentGooglePayViewModel.getGooglePayPaymentProductDetails(
-            paymentSharedViewModel.paymentContext
         )
+    }
+
+    /**
+     * Puts the Google Pay token in the payment request and encrypts it (Create Payment option 2).
+     */
+    private fun handleGooglePaySuccess(token: String) {
+        paymentGooglePayViewModel.paymentRequest.getField(GOOGLE_PAY_TOKEN_FIELD_ID).setValue(token)
+        paymentGooglePayViewModel.encryptGooglePayPayment()
     }
 
     companion object {
         private const val GOOGLE_PAY_TOKEN_FIELD_ID = "encryptedPaymentData"
-        private const val GOOGLE_PAY_REQUEST_CODE = 991
+
+        private const val STANDARD_SHIPPING_ID = "standard"
+        private const val EXPRESS_SHIPPING_ID = "express"
+        private const val PICKUP_SHIPPING_ID = "pickup"
+
+        private val EUROPE_COUNTRY_CODES = setOf("AT", "BE", "CZ", "DE", "ES", "FR", "IT", "NL", "PL", "RS")
+
+        private val EUROPE_SHIPPING_OPTIONS = listOf(
+            GooglePayShippingOption(STANDARD_SHIPPING_ID, "Standard", "3-5 days"),
+            GooglePayShippingOption(EXPRESS_SHIPPING_ID, "Express", "Tomorrow"),
+            GooglePayShippingOption(PICKUP_SHIPPING_ID, "Pickup", "In the shop")
+        )
+        private val EUROPE_SHIPPING_COSTS = mapOf(
+            STANDARD_SHIPPING_ID to 300L,
+            EXPRESS_SHIPPING_ID to 800L,
+            PICKUP_SHIPPING_ID to 0L
+        )
+
+        private val US_SHIPPING_OPTIONS = listOf(
+            GooglePayShippingOption(STANDARD_SHIPPING_ID, "Standard (USA)", "7-10 days"),
+            GooglePayShippingOption(EXPRESS_SHIPPING_ID, "Express (USA)", "2-3 days")
+        )
+        private val US_SHIPPING_COSTS = mapOf(
+            STANDARD_SHIPPING_ID to 1000L,
+            EXPRESS_SHIPPING_ID to 2500L
+        )
     }
 }

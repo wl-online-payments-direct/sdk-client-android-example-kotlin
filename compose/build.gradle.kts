@@ -101,10 +101,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("com.google.accompanist:accompanist-navigation-animation:0.34.0")
 
-    // Google pay
-    val googlePayVersion = rootProject.extra["googlePay_version"]
-    implementation("com.google.android.gms:play-services-wallet:$googlePayVersion")
-
     // OnlinePayments SDK
     val onlinePaymentsSDKVersion = rootProject.extra["onlinePaymentsSDK_version"]
     implementation("com.worldline-solutions:sdk-client-android:$onlinePaymentsSDKVersion")

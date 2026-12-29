@@ -42,13 +42,11 @@ import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.getStringFromC
 import com.onlinepayments.client.kotlin.exampleapp.xml.extensions.hideKeyboard
 import com.onlinepayments.sdk.client.android.domain.AmountOfMoneyWithAmount
 import com.onlinepayments.sdk.client.android.domain.PaymentContextWithAmount
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Currency
-import java.util.Locale
 
 class PaymentConfigurationFragment : Fragment() {
 
@@ -137,13 +135,11 @@ class PaymentConfigurationFragment : Fragment() {
             parseJsonDataFromClipboard()
         }
 
-        // Prefill country and currency
-        val currentLocale = Locale.getDefault()
+        // Prefill the default payment details
         binding.apply {
-            etPaymentConfigurationCountryCode.setText(currentLocale.country)
-            etPaymentConfigurationCurrencyCode.setText(
-                Currency.getInstance(currentLocale).toString()
-            )
+            etPaymentConfigurationAmount.setText(Constants.DEFAULT_AMOUNT)
+            etPaymentConfigurationCountryCode.setText(Constants.DEFAULT_COUNTRY_CODE)
+            etPaymentConfigurationCurrencyCode.setText(Constants.DEFAULT_CURRENCY_CODE)
             cbPaymentConfigurationGooglePay.setOnCheckedChangeListener { _, isChecked ->
                 clPaymentConfigurationGooglePayInputContainer.visibility =
                     if (isChecked) View.VISIBLE else View.GONE
@@ -219,7 +215,7 @@ class PaymentConfigurationFragment : Fragment() {
     }
 
     private fun loadConfigurationFieldsFromDataStore() {
-        CoroutineScope(Dispatchers.IO).launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             paymentSharedViewModel.loadFromDataStore()
                 .catch { exception ->
                     // An error occurred when reading the input from DataStore
